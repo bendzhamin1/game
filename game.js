@@ -6,15 +6,18 @@ try{const stored=JSON.parse(localStorage.getItem(saveKey));if(stored && Number.i
 let g, mode='map', keys=new Set(), stick=[0,0], sound=false,audio, warning='';
 function persist(){try{localStorage.setItem(saveKey,JSON.stringify(save));}catch{warning='Сохранение в этом браузере недоступно.'}}
 function tone(f,length=.09){if(!sound||!audio)return;const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=f;v.gain.setValueAtTime(.045,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+length);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+length)}
-$('sound').onclick=()=>{sound=!sound;if(sound){audio??=new AudioContext();audio.resume();tone(620)}$('sound').textContent=sound?'Звук вкл.':'Звук выкл.';$('sound').setAttribute('aria-pressed',sound)};
+$('sound').onclick=()=>{sound=!sound;if(sound){audio??=new AudioContext();audio.resume();tone(620)}$('sound').title=sound?'Выключить звук':'Включить звук';$('sound').setAttribute('aria-label',$('sound').title);$('sound').setAttribute('aria-pressed',sound)};
+const schoolIcons=['geometry','electric','chemistry','orbit','whisper'];
+function art(name){return 'art/'+name+'.webp'}
 function modal(label,title,desc,buttons){keys.clear();stick=[0,0];$('eyebrow').textContent=label;$('title').textContent=title;$('message').textContent=desc;$('actions').replaceChildren();
-  for(const [name,fn,detail,color] of buttons){const b=document.createElement('button');b.textContent=name;if(detail){b.className='card';b.style.setProperty('--color',color);const s=document.createElement('small');s.textContent=detail;b.append(s)}b.onclick=()=>{b.blur();fn()};$('actions').append(b)}
+  $('dialog-icon').src=art(label==='Поражение'?'shade':label==='Забытая сменка'?'bag':label==='Пауза'?'bell':'journal');
+  for(const [name,fn,detail,color,icon] of buttons){const b=document.createElement('button');b.textContent=name;if(detail){b.className='card';b.style.setProperty('--color',color);const well=document.createElement('span'),img=document.createElement('img'),heading=document.createElement('strong'),school=document.createElement('i'),s=document.createElement('small');well.className='art-well';img.src=art(icon);img.alt='';well.append(img);heading.textContent=name;const [family,description]=detail.split(' · ');school.textContent=family;s.textContent=description;b.replaceChildren(well,school,heading,s)}b.onclick=()=>{b.blur();fn()};$('actions').append(b)}
   if(!$('dialog').open)$('dialog').showModal();
 }
 function close(){if($('dialog').open)$('dialog').close()}
-function map(){close();mode='map';$('map').hidden=false;$('play').hidden=true;$('rooms').replaceChildren();rooms.forEach((r,i)=>{let el=document.createElement('li');el.className=i===save.level?'active':'';el.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+r+(i<save.level?' ✓':'');$('rooms').append(el)});
-  $('progress').textContent=(save.level===8?'Ключ от двора получен':('Страницы журнала · '+Math.min(7,save.level)+' / 7'))+'　Нашивки · '+save.patches+'　'+warning;
-  $('start').textContent=save.level===8?'Снова пройти школу':'Войти · '+rooms[save.level];
+function map(){close();mode='map';$('map').hidden=false;$('play').hidden=true;$('rooms').replaceChildren();rooms.forEach((r,i)=>{let el=document.createElement('li');el.className=i===save.level?'active':i<save.level?'done':'';el.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+r+(i===save.level?'<em aria-label="Текущий уровень">▶</em>':i<save.level?'<em aria-label="Пройдено">✓</em>':'<img src="art/lock.webp" alt="Закрыто">');$('rooms').append(el)});
+  $('pages').textContent=Math.min(7,save.level)+'/7';$('patches').textContent=save.patches;$('route-count').textContent=save.level+' / 8';$('progress').textContent=(save.level===8?'Ключ от двора получен. ':'')+warning;
+  $('start').textContent=save.level===8?'Играть снова':'В бой';const roomName=document.createElement('small');roomName.textContent=rooms[save.level]||'Новый забег';$('start').append(roomName);
   $('start').onclick=()=>{if(save.level===8){modal('Новый забег','Вернуться в школу?','Начнёшь с класса с новой сборкой. Нашивки сохранятся.',[['Остаться',map],['Начать',()=>{save={...fresh(),patches:save.patches};persist();begin()}]])}else begin()};
   let train=$('train');if(train)train.remove();if(save.level>save.spent && save.level<8){train=document.createElement('button');train.id='train';train.textContent='Тренировка · +1 здоровье';train.onclick=()=>{save.spent++;save.training++;persist();map()};$('progress').after(train)}
 }
@@ -24,6 +27,7 @@ $('weapon').value=save.weapon==='chalk'?'chalk':'pencil';$('weapon').onchange=()
 function begin(){close();mode='fight';$('map').hidden=true;$('play').hidden=false;keys.clear();stick=[0,0];
   const boxes=[{x:rand(165,215),y:rand(105,130),w:80,h:43},{x:rand(585,635),y:rand(290,320),w:92,h:45},{x:rand(480,540),y:rand(110,140),w:78,h:47}];
   const hp=6+save.training, weapon=weapons[$('weapon').value];
+  $('hud-ammo').dataset.weapon=$('weapon').value;
   g={x:400,y:250,boxes,hp,max:hp,ranks:[...save.ranks],weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:8+save.level,bossSpawned:false};
 }
 function resume(){close();mode='fight'}
@@ -31,7 +35,7 @@ function pause(){if(mode!=='fight')return;mode='pause';modal('Пауза',rooms[
 $('pause').onclick=pause;$('dialog').oncancel=e=>{e.preventDefault();if(mode==='pause')resume()};
 function cardChoice(label,previous=[]){mode='cards';const ids=offer(g.ranks,previous,g.missed),leader=g.ranks.indexOf(Math.max(...g.ranks));const choices=ids.map(i=>{
   let n=g.ranks[i],b=builds[i],name=n<3?b[2+n]:b[4]+' +'+(n-2);
-  return [name,()=>{g.missed=ids.includes(leader)?0:g.missed+1;g.ranks[i]++;tone(800);resume()},b[0]+' · '+(n<3?b[5+n]:'Сила направления +10% базы'),b[1]]});
+  return [name,()=>{g.missed=ids.includes(leader)?0:g.missed+1;g.ranks[i]++;tone(800);resume()},b[0]+' · '+(n<3?b[5+n]:'Сила направления +10% базы'),b[1],schoolIcons[i]]});
   if(g.reroll)choices.push(['Прокрутить · 1',()=>{g.reroll=false;cardChoice(label,ids)}]);
   modal(label,'Выбери умение','Одну карточку можно взять с собой.',choices)
 }
@@ -52,6 +56,7 @@ function tick(dt){g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
   let dx=stick[0]+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let dy=stick[1]+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
   let d=Math.max(1,Math.hypot(dx,dy)),x=constrain(g.x+dx/d*155*dt,17,883),y=constrain(g.y+dy/d*155*dt,41,460);
+  if(Math.abs(dx)>.08)g.facing=dx<0?-1:1;g.walking=Math.hypot(dx,dy)>.08;
   if(!blocked(x,g.y,g.boxes,9))g.x=x;if(!blocked(g.x,y,g.boxes,9))g.y=y;
   reload(g,Math.hypot(dx,dy)>.05,dt);
   if(g.time>=g.next && g.spawned<g.goal){spawn();g.spawned++;g.next+=2.8}
@@ -80,29 +85,40 @@ function tick(dt){g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function label(s,x,y,color,size=14){ctx.font='bold '+size+'px system-ui';ctx.fillStyle=color;ctx.fillText(s,x,y)}
-function actor(e,hero=false){let {x,y}=e;let big=e.boss?1.5:1,walk=Math.sin(g.time*9+x*.03)*2;ctx.save();ctx.translate(x,y);ctx.scale(big,big);
-  ctx.fillStyle='#121d2466';ctx.beginPath();ctx.ellipse(2,8,15,6,0,0,7);ctx.fill();
-  rect(-7,3,5,8+walk,'#162731');rect(2,3,5,8-walk,'#162731');
-  rect(-10,-12,20,18,hero?'#dfad52':'#564b65');rect(-7,-10,14,12,hero?'#f4c76b':'#76667c');
-  dot(0,-18,9,hero?'#e0b990':'#857e91');rect(-9,-25,17,6,hero?'#554339':'#373445');rect(2,-19,5,2,hero?'#3f3a3c':'#ffb779');
-  if(hero){rect(-12,-8,5,14,'#819e9c');rect(8,-6,11,3,'#f9df9b')}if(e.mark>0)dot(0,-34,3,builds[4][1]);
-  ctx.restore()
+const textures={};
+for(const key of ['arena','desk','computer','lab','vault','hero','director','shade','bag']){
+  const img=new Image();img.src=art(key);textures[key]=img;
 }
-function draw(){const t=g.time, floors=['#38504d','#50483e','#504836','#374b4d','#3a4e49','#364552','#494053','#423e48'];
-  rect(0,0,900,480,'#172d31');rect(8,32,884,440,floors[save.level]||floors[0]);
-  ctx.strokeStyle='#e8f6d715';ctx.lineWidth=1;ctx.beginPath();for(let x=8;x<900;x+=40){ctx.moveTo(x,32);ctx.lineTo(x,472)}for(let y=32;y<480;y+=40){ctx.moveTo(8,y);ctx.lineTo(892,y)}ctx.stroke();
-  rect(320,2,250,26,'#94784e');rect(324,4,242,20,'#183c39');label(rooms[save.level]||'',340,19,'#c2d1b5',13);
-  for(const x of [80,700]){rect(x,5,92,17,'#597d7c');rect(x+3,7,40,12,'#a4bdb3');rect(x+48,7,40,12,'#92ada8')}
+function sprite(name,x,y,width,height){
+  const img=textures[name];if(!img.naturalWidth)return false;
+  ctx.drawImage(img,x,y,width,height);return true;
+}
+function shadow(x,y,rx,ry){ctx.fillStyle='#12172b77';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function actor(e,hero=false){
+  const key=hero?'hero':e.boss?'director':'shade',h=hero?58:e.boss?83:43,w=h*(textures[key].naturalWidth/(textures[key].naturalHeight||1)||.9);
+  const bob=Math.sin(g.time*(hero&&g.walking?14:6)+e.x*.03)*(hero&&!g.walking?.6:2);
+  shadow(e.x,e.y+4,w*.34,5);
+  ctx.save();ctx.translate(e.x,e.y);ctx.scale(hero?(g.facing||1):1,1);
+  if(!sprite(key,-w/2,-h+9+bob,w,h))dot(0,0,11,hero?'#ffd765':'#c271ef');
+  ctx.restore();
+  if(e.mark>0)dot(e.x,e.y-h+6,3,builds[4][1]);
+}
+function draw(){const t=g.time;
+  if(!sprite('arena',0,0,900,480))rect(0,0,900,480,'#284e68');
   for (const p of g.pools){ctx.globalAlpha=.4;dot(p.x,p.y,p.r,builds[2][1]);ctx.globalAlpha=1}
-  for(const b of g.boxes){rect(b.x+5,b.y+7,b.w,b.h,'#1e2b2b88');rect(b.x,b.y,b.w,b.h,'#644c3a');rect(b.x,b.y,b.w,b.h-10,'#976f49');rect(b.x+2,b.y+2,b.w-4,3,'#c79b67');rect(b.x+9,b.y+5,15,11,'#d1c5a3');rect(b.x+13,b.y+9,8,1,'#807a6d')}
-  for(const b of g.bags){let bob=Math.sin(t*4)*2;dot(b.x,b.y,17,'#253b3c');rect(b.x-10,b.y-8+bob,20,17,'#eaba69');rect(b.x-7,b.y-10+bob,14,3,'#fbe4a8');rect(b.x-4,b.y-13+bob,8,3,'#d0a574');rect(b.x-8,b.y+bob,16,3,'#815a48');label(Math.ceil(b.end-t)+'с',b.x-10,b.y-19,'#ffe4a6',11)}
-  for(const e of g.enemies){if(e.boss&&e.watch<1.16){ctx.fillStyle='#ffbb6655';ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,1000,e.aim-.26,e.aim+.26);ctx.fill()}actor(e);if(e.boss){rect(e.x-22,e.y-48,44,4,'#273333');rect(e.x-22,e.y-48,44*e.hp/e.max,4,'#e5a77e')}}
+  const prop=['desk','desk','vault','desk','lab','computer','vault','desk'][save.level];
+  for(const b of g.boxes){shadow(b.x+b.w*.52,b.y+b.h*.72,b.w*.55,b.h*.38);if(!sprite(prop,b.x-2,b.y-12,b.w+4,b.h+15))rect(b.x,b.y,b.w,b.h,'#a9774e')}
+  for(const b of g.bags){const bob=Math.sin(t*4)*2;shadow(b.x,b.y+5,15,5);
+    if(!sprite('bag',b.x-17,b.y-27+bob,34,35))dot(b.x,b.y,10,'#ffc940');
+    label(Math.ceil(b.end-t)+'с',b.x-10,b.y-30,'#fff1af',12)}
+  for(const e of g.enemies){if(e.boss&&e.watch<1.16){ctx.fillStyle='#ffbb6655';ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,1000,e.aim-.26,e.aim+.26);ctx.fill()}actor(e);if(e.boss){rect(e.x-22,e.y-80,44,4,'#273333');rect(e.x-22,e.y-80,44*e.hp/e.max,4,'#e5a77e')}}
   actor(g,true);if(g.shield>0){ctx.strokeStyle='#b9e8d1';ctx.beginPath();ctx.arc(g.x,g.y-8,23,0,7);ctx.stroke()}
   rect(g.x-16,g.y+15,32,4,'#17292d');rect(g.x-16,g.y+15,32*(g.ammo?g.ammo/g.capacity:g.charge),4,g.ammo?'#f3c972':'#9be9d6');
   for(let i=0;i<Math.min(g.ranks[3],3);i++){let p=orbitPoint(i);dot(p.x,p.y,5,builds[3][1])}
   for(const b of g.bullets){ctx.strokeStyle='#f8d477';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x-b.dx*9,b.y-b.dy*9);ctx.lineTo(b.x,b.y);ctx.stroke()}
   for(const f of g.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();if(f.r)ctx.arc(f.x,f.y,f.r,0,7);else{ctx.moveTo(f.x,f.y);ctx.lineTo(f.ex,f.ey)}ctx.stroke()}
-  $('hud').textContent=rooms[save.level]+'　♥ '+g.hp+' / '+g.max+'　'+(g.ammo?'✎ '+g.ammo:'Перезарядка '+Math.floor(g.charge*100)+'%')+'　Враги '+g.kills+'/'+(g.goal+(save.level===7?1:0));
-  $('power').textContent=g.cd>0?'Импульс · '+Math.ceil(g.cd):'Импульс';
+  $('hud-room').textContent=rooms[save.level];$('hud-hp').textContent='♥ '+g.hp+'/'+g.max;$('hud-ammo').textContent=g.ammo?g.ammo+'/'+g.capacity:'Перезарядка '+Math.floor(g.charge*100)+'%';$('hud-enemies').textContent='Враги '+g.kills+'/'+(g.goal+(save.level===7?1:0));
+  $('power').lastElementChild.textContent=g.cd>0?'Импульс · '+Math.ceil(g.cd):'Импульс';
+
 }
 let then=performance.now();function frame(now){if(mode==='fight'){tick(Math.min(.04,(now-then)/1000));if(mode==='fight')draw()}then=now;requestAnimationFrame(frame)}map();requestAnimationFrame(frame);
