@@ -1,0 +1,35 @@
+export const rooms = ['Класс','Столовая','Спортзал','Библиотека','Лаборатория','Информатика','Актовый зал','Крыло директора'];
+export const builds = [
+  ['Геометрия','#e5bf69','Секущая','Биссектриса','Теорема','Карандаш пробивает цель','Два расходящихся выстрела','Залп из трёх карандашей'],
+  ['Электротехника','#81dceb','Искра','Цепь','Гроза','Разряд раз в три секунды','Разряд бьёт вторую цель','Гроза бьёт до четырёх целей'],
+  ['Химия','#b7d571','Едкая лужа','Концентрат','Запретный реактив','Под врагом появляется лужа','Лужи сильнее обжигают','Лужи шире и опаснее'],
+  ['Орбиты','#f1a67d','Спутник','Второй комплект','Большая перемена','Мелок кружит вокруг героя','Второй мелок на орбите','Три быстрых мелка'],
+  ['Шёпот','#d69ee2','Записка','Эхо','Перекличка','Выстрел оставляет метку с уроном','Метка наносит больше урона','Сильное эхо каждой метки']
+];
+export function reload(g, moving, dt) {
+  if (g.ammo || moving) return;
+  g.charge += dt;
+  if (g.charge >= 1 - 1e-9) {g.ammo = g.capacity; g.charge = 0;}
+}
+export function offer(ranks, previous=[], missed=0) {
+  const ids = [], remaining = builds.map((_,i)=>i);
+  const leader = ranks.indexOf(Math.max(...ranks));
+  if (missed >= 2 && ranks[leader]>0 && ranks.filter(v=>v===ranks[leader]).length===1) {
+    ids.push(leader); remaining.splice(leader,1);
+  }
+  while(ids.length<3) {
+    const weights = remaining.map(i=>(1+Math.min(1.5,.3*ranks[i]))*(previous.includes(i)?.12:1));
+    let roll = Math.random()*weights.reduce((a,b)=>a+b,0);
+    const k=weights.findIndex(w=>(roll-=w)<0);
+    ids.push(remaining.splice(k,1)[0]);
+  }
+  return ids;
+}
+export function blocked(x,y,boxes,r=0) {
+  return boxes.some(b=>x>b.x-r && x<b.x+b.w+r && y>b.y-r && y<b.y+b.h+r);
+}
+export function visible(a,b,boxes){
+  const n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8);
+  for(let i=1;i<n;i++) if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,boxes))return false;
+  return true;
+}
