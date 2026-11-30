@@ -1,4 +1,5 @@
-import {blocked, visible} from './rules.js';
+import {canStand,spawnPoint} from './arena.js?v=c650b079bf7f';
+import {blocked, visible} from './rules.js?v=58882cfb276d';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export const pulseRadius = 132;
@@ -22,34 +23,34 @@ export function createEnemy(g,level,boss=false) {
   const roster=['shade','compass','runner','shade','scribe','compass','shade','runner'];
   if(level>=2)roster[6]='ringer';
   const kind=boss?'director':roster[g.spawned%roster.length], spec=types[kind];
-  const points=Array.from({length:12},(_,i)=>i%2?{x:i%4===1?28:872,y:60+Math.random()*370}:{x:55+Math.random()*790,y:i%4===0?49:449});
-  const candidates=points.filter(p=>distance(p,g)>220 && g.enemies.every(e=>distance(p,e)>48));
-  const p=candidates[0]??points.sort((a,b)=>distance(b,g)-distance(a,g))[0];
+  const p=spawnPoint(g,boss);
+  if(!p)return null;
   const hp=boss?spec.hp:Math.ceil(spec.hp*g.difficulty.healthScale);
   return {...p,kind,boss,hp,max:hp,damage:g.difficulty.damage+(boss?1:0),mark:0,
     speed:spec.speed+1.4*level,delay:1.1+Math.random()*1.4,wind:0,dash:0,aim:0,attacks:0};
 }
-function canStand(x,y,boxes){
-  return x>=14&&x<=886&&y>=38&&y<=463&&!blocked(x,y,boxes,11);
-}
-function move(e,angle,step,boxes,slide){
+function move(e,angle,step,g,slide){
   for(const offset of slide?[0,.6,-.6,1.22,-1.22,1.57,-1.57]:[0]){
     const x=e.x+Math.cos(angle+offset)*step,y=e.y+Math.sin(angle+offset)*step;
-    if(canStand(x,y,boxes)){e.x=x;e.y=y;return true}
+    if(canStand(x,y,g,e.boss?20:11)){e.x=x;e.y=y;return true}
   }
   return false;
 }
 // A moving target can lead a pursuer behind several desks. Use the shortest
 // clear route through their corners and reuse its next step until reached.
 function chaseAngle(e,g) {
-  if(!g.walkBoxes){
-    g.walkBoxes=g.boxes.map(b=>({x:b.x-11,y:b.y-11,w:b.w+22,h:b.h+22}));
-    g.corners=g.walkBoxes.flatMap(b=>[b.x-3,b.x+b.w+3].flatMap(x=>
-      [b.y-3,b.y+b.h+3].map(y=>({x,y}))));
+  const radius=e.boss?20:11;
+  g.paths??=new Map();
+  if(!g.paths.has(radius)){
+    const boxes=g.boxes.map(b=>({x:b.x-radius,y:b.y-radius,w:b.w+2*radius,h:b.h+2*radius}));
+    const corners=boxes.flatMap(b=>[b.x-3,b.x+b.w+3].flatMap(x=>
+      [b.y-3,b.y+b.h+3].map(y=>({x,y})))).filter(p=>canStand(p.x,p.y,g,radius));
+    g.paths.set(radius,{boxes,corners});
   }
-  if(visible(e,g,g.walkBoxes))e.corner=null;
+  const {boxes,corners}=g.paths.get(radius);
+  if(visible(e,g,boxes))e.corner=null;
   else if(!e.corner || distance(e,e.corner)<2){
-    const nodes=[e,...g.corners,g],last=nodes.length-1;
+    const nodes=[e,...corners,g],last=nodes.length-1;
     const costs=nodes.map(()=>Infinity),seen=new Set(),first=[];
     costs[0]=0;
     while(true){
@@ -60,7 +61,7 @@ function chaseAngle(e,g) {
       for(let j=1;j<nodes.length;j++){
         if(seen.has(j))continue;
         const cost=costs[i]+distance(nodes[i],nodes[j]);
-        if(cost<costs[j] && visible(nodes[i],nodes[j],g.walkBoxes)){
+        if(cost<costs[j] && visible(nodes[i],nodes[j],boxes)){
           costs[j]=cost;first[j]=i===0?j:first[i];
         }
       }
@@ -90,7 +91,7 @@ export function updateEnemy(g,e,level,dt,hit) {
   const spec=types[e.kind], towards=Math.atan2(g.y-e.y,g.x-e.x);
   if(e.dash>0){
     e.dash-=dt;
-    if(!move(e,e.aim,dt*(285+level*6),g.boxes,false))e.dash=0;
+    if(!move(e,e.aim,dt*(285+level*6),g,false))e.dash=0;
   }else if(e.wind>0){
     e.wind=Math.max(0,e.wind-dt);
     if(!e.wind){
@@ -104,7 +105,7 @@ export function updateEnemy(g,e,level,dt,hit) {
   }else{
     const len=distance(e,g);
     const clear=spec.range>0 && len<=spec.range+54 && visible(e,g,g.boxes);
-    if(!clear||len>spec.range)move(e,chaseAngle(e,g),e.speed*dt,g.boxes,true);
+    if(!clear||len>spec.range)move(e,chaseAngle(e,g),e.speed*dt,g,true);
     e.delay-=dt;
     if(clear && e.delay<=0){
       // Commit to the direction when the warning appears so a sidestep works.

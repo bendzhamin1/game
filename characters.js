@@ -11,9 +11,17 @@ export function renderLoadout(save,character,cost){
   el('hero-portrait').src='art/'+character.key+'.webp';
   el('hero-index').textContent=(characters.indexOf(character)+1)+' / '+characters.length;
   el('map-hero').textContent='Ур. '+save.hero.level+' · '+save.hero.xp+'/'+cost+' XP';
-  const stats=[['Здоровье',(character.hp+save.training+save.hero.vitality)+' HP'],['Скорость',Math.round(100*character.speed/155)+'%'],['Урон оружия',Math.round(100*character.attack)+'%'],['Регенерация',save.hero.regen+' HP / 20 с']];
-  el('hero-stats').replaceChildren(...stats.map(([k,v])=>{const row=document.createElement('div');const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;row.append(dt,dd);return row}));
-  el('skill-name').textContent=character.skill+' · 15 с';
+  const stats=[
+    ['Здоровье','heart',(character.hp+save.training+save.hero.vitality)+' HP'],
+    ['Скорость','sneaker',Math.round(100*character.speed/155)+'%'],
+    ['Урон оружия','geometry',Math.round(100*character.attack)+'%'],
+    ['Регенерация','regen',save.hero.regen+' / 20 с']
+  ];
+  el('hero-stats').replaceChildren(...stats.map(([name,icon,value])=>{
+    const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd'),img=document.createElement('img');
+    img.src='art/'+icon+'.webp';img.alt=name;dt.append(img);dd.textContent=value;row.title=name;row.append(dt,dd);return row;
+  }));
+  el('skill-name').textContent=character.skill+' · '+(save.armor==='ribbon'?12:15)+' с';
   el('skill-desc').textContent=character.description+' Разбивает снаряды рядом.';
   el('skill-icon').src='art/'+character.icon+'.webp';
   document.querySelector('.courtyard-hero').src='art/'+(character.key==='hero'?'lobby-hero':character.key)+'.webp';
