@@ -1,0 +1,152 @@
+import {blocked, visible} from './rules.js';
+
+const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+export const pulseRadius = 132;
+export const pulseCooldown = 15;
+
+// Speed in arena pixels per second. Distance is where a ranged enemy stops advancing.
+const types = {
+  shade:   {hp:3, speed:48, range:0},
+  compass: {hp:3, speed:39, range:265, windup:.8, interval:3.3, color:'#7ceeff'},
+  runner:  {hp:4, speed:56, range:135, windup:.78, interval:3.6, color:'#ffab50'},
+  scribe:  {hp:4, speed:38, range:218, windup:.85, interval:4.2, color:'#ff91d7'},
+  ringer:  {hp:6, speed:33, range:165, windup:1.05, interval:5.2, color:'#83f8b9'},
+  director:{hp:76,speed:28, range:190, windup:1.1, interval:3.8, color:'#ffc577'}
+};
+
+export function roomDifficulty(level) {
+  return {goal:18+4*level, cap:5+level, waveSize:3+Math.floor(level/3),
+    waveDelay:4.2-.18*level, healthScale:1+.27*level, damage:1+Math.floor(level/3)};
+}
+export function createEnemy(g,level,boss=false) {
+  const roster=['shade','compass','runner','shade','scribe','compass','shade','runner'];
+  if(level>=2)roster[6]='ringer';
+  const kind=boss?'director':roster[g.spawned%roster.length], spec=types[kind];
+  const points=Array.from({length:12},(_,i)=>i%2?{x:i%4===1?28:872,y:60+Math.random()*370}:{x:55+Math.random()*790,y:i%4===0?49:449});
+  const candidates=points.filter(p=>distance(p,g)>220 && g.enemies.every(e=>distance(p,e)>48));
+  const p=candidates[0]??points.sort((a,b)=>distance(b,g)-distance(a,g))[0];
+  const hp=boss?spec.hp:Math.ceil(spec.hp*g.difficulty.healthScale);
+  return {...p,kind,boss,hp,max:hp,damage:g.difficulty.damage+(boss?1:0),mark:0,
+    speed:spec.speed+1.4*level,delay:1.1+Math.random()*1.4,wind:0,dash:0,aim:0,attacks:0};
+}
+function canStand(x,y,boxes){
+  return x>=14&&x<=886&&y>=38&&y<=463&&!blocked(x,y,boxes,11);
+}
+function move(e,angle,step,boxes,slide){
+  for(const offset of slide?[0,.6,-.6,1.22,-1.22,1.57,-1.57]:[0]){
+    const x=e.x+Math.cos(angle+offset)*step,y=e.y+Math.sin(angle+offset)*step;
+    if(canStand(x,y,boxes)){e.x=x;e.y=y;return true}
+  }
+  return false;
+}
+// A moving target can lead a pursuer behind several desks. Use the shortest
+// clear route through their corners and reuse its next step until reached.
+function chaseAngle(e,g) {
+  if(!g.walkBoxes){
+    g.walkBoxes=g.boxes.map(b=>({x:b.x-11,y:b.y-11,w:b.w+22,h:b.h+22}));
+    g.corners=g.walkBoxes.flatMap(b=>[b.x-3,b.x+b.w+3].flatMap(x=>
+      [b.y-3,b.y+b.h+3].map(y=>({x,y}))));
+  }
+  if(visible(e,g,g.walkBoxes))e.corner=null;
+  else if(!e.corner || distance(e,e.corner)<2){
+    const nodes=[e,...g.corners,g],last=nodes.length-1;
+    const costs=nodes.map(()=>Infinity),seen=new Set(),first=[];
+    costs[0]=0;
+    while(true){
+      let i=-1;
+      for(let j=0;j<nodes.length;j++)if(!seen.has(j)&&costs[j]<Infinity&&(i<0||costs[j]<costs[i]))i=j;
+      if(i<0||i===last)break;
+      seen.add(i);
+      for(let j=1;j<nodes.length;j++){
+        if(seen.has(j))continue;
+        const cost=costs[i]+distance(nodes[i],nodes[j]);
+        if(cost<costs[j] && visible(nodes[i],nodes[j],g.walkBoxes)){
+          costs[j]=cost;first[j]=i===0?j:first[i];
+        }
+      }
+    }
+    e.corner=nodes[first[last]];
+  }
+  const target=e.corner||g;
+  return Math.atan2(target.y-e.y,target.x-e.x);
+}
+function angles(e) {
+  switch(e.kind){
+    case 'scribe': return [-.4,-.2,0,.2,.4];
+    case 'ringer': return Array.from({length:10},(_,i)=>i*2*Math.PI/10);
+    case 'director': return e.attacks%2===0?[-.44,-.22,0,.22,.44]:Array.from({length:12},(_,i)=>i*Math.PI/6);
+    default: return [0];
+  }
+}
+function fire(g,e,level){
+  const speed=(e.kind==='compass'?242:e.kind==='ringer'?95:144)+4*level;
+  for(const offset of angles(e)){
+    const a=e.aim+offset;
+    g.hostileShots.push({x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      damage:e.damage,r:e.kind==='compass'?4:5,color:types[e.kind].color,life:6});
+  }
+}
+export function updateEnemy(g,e,level,dt,hit) {
+  const spec=types[e.kind], towards=Math.atan2(g.y-e.y,g.x-e.x);
+  if(e.dash>0){
+    e.dash-=dt;
+    if(!move(e,e.aim,dt*(285+level*6),g.boxes,false))e.dash=0;
+  }else if(e.wind>0){
+    e.wind=Math.max(0,e.wind-dt);
+    if(!e.wind){
+      if(e.kind==='runner')e.dash=.52;
+      else if(e.boss && e.attacks%3===2){
+        const offset=towards-e.aim;
+        if(Math.abs(Math.atan2(Math.sin(offset),Math.cos(offset)))<.26 && visible(e,g,g.boxes))hit(e.damage);
+      }else fire(g,e,level);
+      e.attacks++;e.delay=spec.interval+Math.random()*.5-.065*level;
+    }
+  }else{
+    const len=distance(e,g);
+    const clear=spec.range>0 && len<=spec.range+54 && visible(e,g,g.boxes);
+    if(!clear||len>spec.range)move(e,chaseAngle(e,g),e.speed*dt,g.boxes,true);
+    e.delay-=dt;
+    if(clear && e.delay<=0){
+      // Commit to the direction when the warning appears so a sidestep works.
+      e.aim=towards;e.wind=spec.windup;
+    }
+  }
+  if(distance(e,g)<(e.boss?32:19))hit(e.damage+(e.dash>0?1:0));
+}
+export function updateShots(g,dt,hit){
+  g.hostileShots=g.hostileShots.filter(p=>{
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+    if(p.life<=0||p.x<5||p.x>895||p.y<30||p.y>475||blocked(p.x,p.y,g.boxes,p.r))return false;
+    if(distance(p,g)<10+p.r){hit(p.damage);return false}
+    return true;
+  });
+}
+export function breakShots(g){
+  g.hostileShots=g.hostileShots.filter(p=>{
+    if(distance(p,g)>pulseRadius)return true;
+    g.effects.push({x:p.x,y:p.y,r:9,color:p.color,life:.19});return false;
+  });
+}
+export function drawWarning(ctx,e){
+  if(e.wind<=0)return;
+  const spec=types[e.kind];
+  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.aim);ctx.strokeStyle=spec.color;
+  ctx.lineWidth=2;ctx.globalAlpha=.55+.4*(1-e.wind/spec.windup);ctx.setLineDash([7,6]);
+  if(e.boss && e.attacks%3===2){
+    ctx.fillStyle='#ffbd5d55';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,990,-.26,.26);ctx.fill();
+    ctx.restore();return;
+  }
+  for(const a of angles(e)){
+    const reach=e.kind==='runner'?155:e.kind==='compass'?420:62;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*reach,Math.sin(a)*reach);ctx.stroke();
+  }
+  ctx.restore();
+}
+export function drawShots(ctx,shots){
+  ctx.lineWidth=3;
+  for(const p of shots){
+    ctx.strokeStyle=p.color;ctx.beginPath();ctx.moveTo(p.x-.055*p.vx,p.y-.055*p.vy);ctx.lineTo(p.x,p.y);ctx.stroke();
+    ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff6df';ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();
+  }
+}
