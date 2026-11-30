@@ -35,6 +35,7 @@ function begin(){close();mode='fight';$('map').hidden=true;$('play').hidden=fals
   const hp=6+save.training+save.hero.vitality, weapon=weapons[$('weapon').value];
   $('hud-ammo').dataset.weapon=$('weapon').value;
   const difficulty=roomDifficulty(save.level);
+  loadTexture(roomArt[save.level].floor);
   g={hero:{...save.hero},healing:0,difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:250,boxes,hp,max:hp,ranks:[...save.ranks],weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,hurt:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:difficulty.goal,bossSpawned:false};
 }
 function resume(){close();mode='fight'}
@@ -116,10 +117,23 @@ function tick(dt){g.hurt=Math.max(0,g.hurt-dt);regenerate(g,dt);g.time+=dt;g.cd-
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function label(s,x,y,color,size=14){ctx.font='bold '+size+'px system-ui';ctx.fillStyle=color;ctx.fillText(s,x,y)}
+const roomArt=[
+  {floor:'rooms/classroom',prop:'desk',light:'#ffcb71',lamps:[55,130]},
+  {floor:'rooms/canteen',prop:'desk',light:'#ff8145',lamps:[240,415,655]},
+  {floor:'rooms/gym',prop:'vault',light:'#f9bb67',lamps:[241,438,631]},
+  {floor:'rooms/library',prop:'desk',light:'#bf8dff',lamps:[82,465,819]},
+  {floor:'rooms/laboratory',prop:'lab',light:'#6df4b0',lamps:[105,496,810]},
+  {floor:'rooms/computers',prop:'computer',light:'#69ccff',lamps:[234,398,588,706]},
+  {floor:'rooms/auditorium',prop:'vault',light:'#ffaf68',lamps:[200,294,603,702]},
+  {floor:'rooms/director',prop:'desk',light:'#f7c384',lamps:[145,751]}
+];
 const textures={};
-for(const key of ['arena','desk','computer','lab','vault','hero','director','shade','bag','compass','runner','scribe','ringer']){
-  const img=new Image();img.src=art(key);textures[key]=img;
+function loadTexture(key){
+  if(textures[key])return;
+  const img=new Image();textures[key]=img;img.src=art(key);
 }
+for(const key of ['arena','desk','computer','lab','vault','hero','director','shade','bag','compass','runner','scribe','ringer'])loadTexture(key);
+loadTexture(roomArt[Math.min(save.level,7)].floor);
 function sprite(name,x,y,width,height){
   const img=textures[name];if(!img.naturalWidth)return false;
   ctx.drawImage(img,x,y,width,height);return true;
@@ -169,12 +183,24 @@ function lightArena(){
 function draw(){const t=g.time;
   stage.style.setProperty('--hurt',g.hurt/.32*(reducedMotion.matches?.42:.85));
   ctx.imageSmoothingEnabled=false;ctx.setTransform(canvas.width/900,0,0,canvas.height/480,0,0);
-  if(!sprite('arena',0,0,900,480))rect(0,0,900,480,'#284e68');
-  ctx.save();ctx.globalCompositeOperation='screen';
-  for(let i=0;i<4;i++)glow(72+i*230,28,38+5*Math.sin(t*1.8+i*2),'#ffb045');
+  const room=roomArt[save.level];
+  if(!sprite(room.floor,0,0,900,480) && !sprite('arena',0,0,900,480))rect(0,0,900,480,'#284e68');
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  const ambienceTime=reducedMotion.matches?0:t;
+  for(const [i,x] of room.lamps.entries()){
+    const wave=Math.sin(ambienceTime*1.3+i*2);
+    ctx.globalAlpha=.42+wave*.11;
+    glow(x,39,56+wave*4,room.light);
+    // Ambient flecks stay close to the wall, away from attack warnings.
+    for(let k=0;k<3;k++){
+      const drift=(ambienceTime*(3+k)+17*k)%48;
+      rect(x+Math.sin(drift*.08+i)*10+k*3,77-drift,2,2,room.light);
+    }
+  }
   ctx.restore();
   for (const p of g.pools){ctx.globalAlpha=.4;dot(p.x,p.y,p.r,builds[2][1]);ctx.globalAlpha=1}
-  const prop=['desk','desk','vault','desk','lab','computer','vault','desk'][save.level];
+  const prop=room.prop;
   for(const b of g.boxes){shadow(b.x+b.w*.52,b.y+b.h*.72,b.w*.55,b.h*.38);if(!sprite(prop,b.x-2,b.y-12,b.w+4,b.h+15))rect(b.x,b.y,b.w,b.h,'#a9774e')}
   for(const b of g.bags){const bob=Math.sin(t*4)*2;shadow(b.x,b.y+5,15,5);
     if(!sprite('bag',b.x-17,b.y-27+bob,34,35))dot(b.x,b.y,10,'#ffc940');
