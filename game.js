@@ -1,9 +1,11 @@
+import {newHero, heroAtCheckpoint, xpNeeded, skillLevel, regenerate} from './progression.js';
 import {roomDifficulty, createEnemy, updateEnemy, updateShots, breakShots, drawShots, drawWarning, pulseRadius, pulseCooldown} from './enemies.js';
 import {rooms, builds, reload, offer, blocked, visible} from './rules.js';
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const saveKey='last-bell-school-v1', fresh=()=>({level:0,ranks:[0,0,0,0,0],revived:false,patches:0,training:0,spent:0});
 let save=fresh();
 try{const stored=JSON.parse(localStorage.getItem(saveKey));if(stored && Number.isInteger(stored.level)&&stored.level>=0&&stored.level<=8&&stored.ranks?.length===5)save={...save,...stored};}catch{}
+save.hero=heroAtCheckpoint(save);
 let g, mode='map', keys=new Set(), stick=[0,0], sound=false,audio, warning='';
 function persist(){try{localStorage.setItem(saveKey,JSON.stringify(save));}catch{warning='Сохранение в этом браузере недоступно.'}}
 function tone(f,length=.09){if(!sound||!audio)return;const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=f;v.gain.setValueAtTime(.045,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+length);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+length)}
@@ -17,9 +19,10 @@ function modal(label,title,desc,buttons){keys.clear();stick=[0,0];$('eyebrow').t
 }
 function close(){if($('dialog').open)$('dialog').close()}
 function map(){close();mode='map';$('map').hidden=false;$('play').hidden=true;$('rooms').replaceChildren();rooms.forEach((r,i)=>{let el=document.createElement('li');el.className=i===save.level?'active':i<save.level?'done':'';el.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+r+(i===save.level?'<em aria-label="Текущий уровень">▶</em>':i<save.level?'<em aria-label="Пройдено">✓</em>':'<img src="art/lock.webp" alt="Закрыто">');$('rooms').append(el)});
+  $('map-hero').textContent='Ур. '+save.hero.level+' · '+save.hero.xp+'/'+xpNeeded(save.hero.level)+' опыта';
   $('pages').textContent=Math.min(7,save.level)+'/7';$('patches').textContent=save.patches;$('route-count').textContent=save.level+' / 8';$('progress').textContent=(save.level===8?'Ключ от двора получен. ':'')+warning;
   $('start').textContent=save.level===8?'Играть снова':'В бой';const roomName=document.createElement('small');roomName.textContent=rooms[save.level]||'Новый забег';$('start').append(roomName);
-  $('start').onclick=()=>{if(save.level===8){modal('Новый забег','Вернуться в школу?','Начнёшь с класса с новой сборкой. Нашивки сохранятся.',[['Остаться',map],['Начать',()=>{save={...fresh(),patches:save.patches};persist();begin()}]])}else begin()};
+  $('start').onclick=()=>{if(save.level===8){modal('Новый забег','Вернуться в школу?','Начнёшь с класса с новой сборкой. Нашивки сохранятся.',[['Остаться',map],['Начать',()=>{save={...fresh(),hero:newHero(),patches:save.patches};persist();begin()}]])}else begin()};
   let train=$('train');if(train)train.remove();if(save.level>save.spent && save.level<8){train=document.createElement('button');train.id='train';train.textContent='Тренировка · +1 здоровье';train.onclick=()=>{save.spent++;save.training++;persist();map()};$('progress').after(train)}
 }
 const rand=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), constrain=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -27,21 +30,41 @@ const weapons={pencil:{capacity:6,interval:.4,speed:460,damage:1,spread:[0]},cha
 $('weapon').value=save.weapon==='chalk'?'chalk':'pencil';$('weapon').onchange=()=>{save.weapon=$('weapon').value;persist()};
 function begin(){close();mode='fight';$('map').hidden=true;$('play').hidden=false;keys.clear();stick=[0,0];
   const boxes=[{x:rand(165,215),y:rand(105,130),w:80,h:43},{x:rand(585,635),y:rand(290,320),w:92,h:45},{x:rand(480,540),y:rand(110,140),w:78,h:47}];
-  const hp=6+save.training, weapon=weapons[$('weapon').value];
+  const hp=6+save.training+save.hero.vitality, weapon=weapons[$('weapon').value];
   $('hud-ammo').dataset.weapon=$('weapon').value;
   const difficulty=roomDifficulty(save.level);
-  g={difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:250,boxes,hp,max:hp,ranks:[...save.ranks],weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:difficulty.goal,bossSpawned:false};
+  g={hero:{...save.hero},healing:0,difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:250,boxes,hp,max:hp,ranks:[...save.ranks],weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:difficulty.goal,bossSpawned:false};
 }
 function resume(){close();mode='fight'}
 function pause(){if(mode!=='fight')return;mode='pause';modal('Пауза',rooms[save.level],'После выхода на карту текущий уровень начнётся заново.',[['Продолжить',resume],['На карту',map]])}
 $('pause').onclick=pause;$('dialog').oncancel=e=>{e.preventDefault();if(mode==='pause')resume()};
 function cardChoice(label,previous=[]){mode='cards';const ids=offer(g.ranks,previous,g.missed),leader=g.ranks.indexOf(Math.max(...g.ranks));const choices=ids.map(i=>{
   let n=g.ranks[i],b=builds[i],name=n<3?b[2+n]:b[4]+' +'+(n-2);
-  return [name,()=>{g.missed=ids.includes(leader)?0:g.missed+1;g.ranks[i]++;tone(800);resume()},b[0]+' · '+(n<3?b[5+n]:'Сила направления +10% базы'),b[1],schoolIcons[i]]});
+  return [name,()=>{g.missed=ids.includes(leader)?0:g.missed+1;g.ranks[i]++;tone(800);finishReward()},b[0]+' · '+(n<3?b[5+n]:'Сила направления +10% базы'),b[1],schoolIcons[i]]});
   if(g.reroll)choices.push(['Прокрутить · 1',()=>{g.reroll=false;cardChoice(label,ids)}]);
   modal(label,'Выбери умение','Одну карточку можно взять с собой.',choices)
 }
-function victory(){mode='result';save.level++;save.ranks=[...g.ranks];persist();tone(920,.35);modal('Уровень пройден',save.level===8?'Ключ от двора':'Страница журнала',save.level===8?'Директор исчез. Дверь во двор открыта.':'Найденная страница и умения сохранены. Следующий уровень откроешь с карты.',[['На карту',map],['Тест награды · +1 нашивка',()=>{save.patches++;persist();map()}]])}
+function finishReward(){
+  resume();
+  settleExperience();
+}
+function settleExperience(){
+  const hero=g.hero, cost=xpNeeded(hero.level);
+  if(hero.xp>=cost){
+    hero.xp-=cost;hero.level++;
+    draw();
+    const label='Герой · уровень '+hero.level;
+    if(skillLevel(hero.level)){cardChoice(label);return}
+    mode='stats';
+    modal(label,'Укрепи героя','Следующий навык — на уровне '+(hero.level+3-hero.level%3)+'.',[
+      ['Макс. здоровье',()=>{hero.vitality++;g.max++;g.hp++;finishReward()},'Стойкость · +1 к текущему и максимальному здоровью','#ff758a','heart'],
+      ['Регенерация',()=>{hero.regen++;finishReward()},'Восстановление · +1 HP за каждые 20 секунд боя. Эффект складывается.','#85ffd1','regen']
+    ]);
+    return;
+  }
+  if(!g.enemies.length && g.spawned===g.goal && (save.level!==7||g.bossSpawned))victory();
+}
+function victory(){mode='result';save.hero={...g.hero};save.level++;save.ranks=[...g.ranks];persist();tone(920,.35);modal('Уровень пройден',save.level===8?'Ключ от двора':'Страница журнала',save.level===8?'Директор исчез. Дверь во двор открыта.':'Найденная страница и умения сохранены. Следующий уровень откроешь с карты.',[['На карту',map],['Тест награды · +1 нашивка',()=>{save.patches++;persist();map()}]])}
 function defeat(){mode='result';const choices=[['На карту',map]];if(!save.revived)choices.push(['Тест возрождения',()=>{save.revived=true;persist();g.hp=Math.ceil(g.max/2);g.ammo=g.capacity;g.charge=0;g.shield=2;resume()}]);
   modal('Поражение','Свет погас','Можно повторить уровень с карты. Тестовое возрождение доступно один раз за главу.',choices)}
 function hit(damage){if(mode!=='fight'||g.shield>0)return;g.hp=Math.max(0,g.hp-damage);g.shield=1.3;tone(110);if(g.hp<=0)defeat()}
@@ -53,7 +76,7 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)};pad.onpointerm
 function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function orbitPoint(i){let a=g.time*(g.ranks[3]>=3?3.5:2.5)+i*2*Math.PI/Math.min(g.ranks[3],3);return {x:g.x+Math.cos(a)*54,y:g.y+Math.sin(a)*54}}
 function nearest(){return g.enemies.filter(e=>e.hp>0&&visible(g,e,g.boxes)).sort((a,b)=>dist(a,g)-dist(b,g))[0]}
-function tick(dt){g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
+function tick(dt){regenerate(g,dt);g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
   let dx=stick[0]+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let dy=stick[1]+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
   let d=Math.max(1,Math.hypot(dx,dy)),x=constrain(g.x+dx/d*155*dt,17,883),y=constrain(g.y+dy/d*155*dt,41,460);
@@ -67,7 +90,7 @@ function tick(dt){g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
   }
   if(save.level===7 && g.spawned===g.goal && !g.bossSpawned && g.enemies.length<=3){g.enemies.push(createEnemy(g,save.level,true));g.bossSpawned=true}
   if(!g.bagIndex && g.time>=g.bagTime){let p;do{p={x:rand(65,835),y:rand(80,410),end:g.time+20}}while(blocked(p.x,p.y,g.boxes,18)||dist(p,g)<95);g.bags.push(p);g.bagIndex++;tone(1050)}
-  g.bags=g.bags.filter(p=>p.end>g.time);const bag=g.bags.find(p=>dist(p,g)<25);if(bag){g.bags=g.bags.filter(p=>p!==bag);cardChoice('Забытая сменка');return}
+  g.bags=g.bags.filter(p=>p.end>g.time);const bag=g.bags.find(p=>dist(p,g)<25);if(bag){g.bags=g.bags.filter(p=>p!==bag);g.hero.xp+=3;g.bagNotice=g.time+1.8;tone(780);settleExperience();if(mode!=='fight')return}
   const target=nearest(),r=g.ranks, strength=i=>1+.1*Math.max(0,r[i]-3);
   if(target && g.shot<=0 && g.ammo){let angle=Math.atan2(target.y-g.y,target.x-g.x);for(const spread of g.weapon.spread)for(const offset of (r[0]>=3?[-.17,0,.17]:r[0]>=2?[-.065,.065]:[0]))g.bullets.push({x:g.x,y:g.y,dx:Math.cos(angle+offset+spread),dy:Math.sin(angle+offset+spread),pierce:r[0]>0?2:1,hit:new Set()});g.ammo--;g.shot=g.weapon.interval;tone(430,.035)}
   for(const b of g.bullets){b.x+=b.dx*g.weapon.speed*dt;b.y+=b.dy*g.weapon.speed*dt;if(blocked(b.x,b.y,g.boxes))b.pierce=0;for(const e of g.enemies)if(b.pierce>0&&!b.hit.has(e)&&dist(e,b)<(e.boss?26:15)){b.hit.add(e);b.pierce--;e.hp-=strength(0)*g.weapon.damage;if(r[4])e.mark=2;}}
@@ -82,10 +105,12 @@ function tick(dt){g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
   }
   updateShots(g,dt,hit);
   if(mode!=='fight')return;
-  const before=g.kills;g.kills+=g.enemies.filter(e=>e.hp<=0).length;g.enemies=g.enemies.filter(e=>e.hp>0);
+  const defeated=g.enemies.filter(e=>e.hp<=0);
+  g.kills+=defeated.length;
+  for(const enemy of defeated)g.hero.xp+=enemy.boss?5:1;
+  g.enemies=g.enemies.filter(e=>e.hp>0);
   for(const f of g.effects)f.life-=dt;g.effects=g.effects.filter(f=>f.life>0);
-  if(!g.enemies.length && g.spawned===g.goal && (save.level!==7||g.bossSpawned)){victory();return}
-  if(Math.floor(before/6)<Math.floor(g.kills/6))cardChoice('Повышение уровня');
+  settleExperience();
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function label(s,x,y,color,size=14){ctx.font='bold '+size+'px system-ui';ctx.fillStyle=color;ctx.fillText(s,x,y)}
@@ -107,7 +132,28 @@ function actor(e,hero=false){
   ctx.restore();
   if(e.mark>0)dot(e.x,e.y-h+6,3,builds[4][1]);
 }
+// Reuse small light maps; all lighting is composited at the arena's pixel resolution.
+const glowMaps=new Map();
+function glow(x,y,r,color){
+  if(!glowMaps.has(color)){
+    const tile=document.createElement('canvas');tile.width=tile.height=32;
+    const c=tile.getContext('2d'), gradient=c.createRadialGradient(16,16,0,16,16,16);
+    gradient.addColorStop(0,color+'85');gradient.addColorStop(.45,color+'36');gradient.addColorStop(1,color+'00');
+    c.fillStyle=gradient;c.fillRect(0,0,32,32);glowMaps.set(color,tile);
+  }
+  ctx.drawImage(glowMaps.get(color),Math.round(x-r),Math.round(y-r),2*r,2*r);
+}
+function lightArena(){
+  ctx.save();ctx.globalCompositeOperation='screen';
+  glow(g.x,g.y-10,44,'#ffc65f');
+  for(const p of g.pools)glow(p.x,p.y,p.r*1.15,'#4ed75b');
+  for(const p of g.bags)glow(p.x,p.y,32+Math.sin(g.time*4)*3,'#ffbb45');
+  for(const p of g.hostileShots)glow(p.x,p.y,11,p.color);
+  for(const f of g.effects)if(f.r===pulseRadius)glow(f.x,f.y,pulseRadius,'#54f8cb');
+  ctx.restore();
+}
 function draw(){const t=g.time;
+  ctx.imageSmoothingEnabled=false;ctx.setTransform(.5,0,0,.5,0,0);
   if(!sprite('arena',0,0,900,480))rect(0,0,900,480,'#284e68');
   for (const p of g.pools){ctx.globalAlpha=.4;dot(p.x,p.y,p.r,builds[2][1]);ctx.globalAlpha=1}
   const prop=['desk','desk','vault','desk','lab','computer','vault','desk'][save.level];
@@ -121,8 +167,12 @@ function draw(){const t=g.time;
   rect(g.x-16,g.y+15,32,4,'#17292d');rect(g.x-16,g.y+15,32*(g.ammo?g.ammo/g.capacity:g.charge),4,g.ammo?'#f3c972':'#9be9d6');
   for(let i=0;i<Math.min(g.ranks[3],3);i++){let p=orbitPoint(i);dot(p.x,p.y,5,builds[3][1])}
   for(const b of g.bullets){ctx.strokeStyle='#f8d477';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x-b.dx*9,b.y-b.dy*9);ctx.lineTo(b.x,b.y);ctx.stroke()}
-  drawShots(ctx,g.hostileShots);
+  lightArena();drawShots(ctx,g.hostileShots);
   for(const f of g.effects){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();if(f.r)ctx.arc(f.x,f.y,f.r,0,7);else{ctx.moveTo(f.x,f.y);ctx.lineTo(f.ex,f.ey)}ctx.stroke()}
+  const cost=xpNeeded(g.hero.level);
+  $('xp-fill').style.width=(100*g.hero.xp/cost)+'%';
+  $('xp-readout').textContent='Ур. '+g.hero.level+' · '+g.hero.xp+'/'+cost+' XP';
+  $('xp-next').textContent=g.bagNotice>g.time?'Сменка +3 XP':(skillLevel(g.hero.level+1)?'Далее: навык':'Далее: стат');
   $('hud-room').textContent=rooms[save.level];$('hud-hp').textContent='♥ '+g.hp+'/'+g.max;$('hud-ammo').textContent=g.ammo?g.ammo+'/'+g.capacity:'Перезарядка '+Math.floor(g.charge*100)+'%';$('hud-enemies').textContent='Враги '+g.kills+'/'+(g.goal+(save.level===7?1:0));
   $('power').disabled=g.cd>0;
   $('power').lastElementChild.textContent=g.cd>0?'Импульс · '+Math.ceil(g.cd):'Импульс';

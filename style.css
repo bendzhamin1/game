@@ -11,3 +11,30 @@ dialog{width:min(620px,95vw);max-height:94dvh;overflow:auto;background:linear-gr
 @media(prefers-reduced-motion:no-preference){button{transition:filter .12s,transform .12s}dialog[open]{animation:arrive .18s ease-out}@keyframes arrive{from{opacity:.4;transform:scale(.97)}}}
 #hud #hud-ammo{padding-left:23px;background:#142a49ed url(art/pencil.webp) 5px center/13px 19px no-repeat}.stage:has(+aside) #hud #hud-ammo[data-weapon=chalk]{background-image:url(art/chalk.webp)}
 #power:disabled{filter:saturate(.42);cursor:default}
+
+/* Arcade palette: midnight plum, blue-violet masonry, molten gold and mint light. */
+@font-face{font-family:Arcade;src:url(art/type/pixel-cyrillic.woff2);font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:Arcade;src:url(art/type/pixel-latin.woff2);font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{--ink:#130e2c;--edge:#6b58aa;--mint:#6bffdf;--paper:#fff0cc}
+body{background-color:#191331;background-image:radial-gradient(ellipse at top,#51357a88,transparent 65%),repeating-conic-gradient(#33204a 0 25%,#261a3a 0 50%);background-size:auto,24px 24px;color:#fcf5e5}
+img,canvas{image-rendering:pixelated}
+header{background:#211936;border-bottom:4px solid #a76bcd;box-shadow:0 3px #100d22}
+.brand,.brand img{letter-spacing:0;transform:none}.brand{font:normal clamp(12px,1.25vw,18px)/1.45 Arcade,monospace;text-shadow:2px 2px #754578}.brand small,.equipment small,.route-head small{color:#7ef0d9}
+button,.chapter,.route,.stage,.gold,.route li,.route li b,.ribbon,#route-count,.wallet span,.portrait,select,dialog,.card .art-well,#actions .card,#hud>*,#power{border-radius:0}
+button,select{background:#483a78;border-color:#120e26;box-shadow:inset 2px 2px #7d75b7,inset -2px -2px #342553,0 3px #140d29}
+.chapter,.route,.stage,dialog{border:4px solid var(--ink);box-shadow:0 0 0 2px var(--edge),4px 6px #100b22;background:#302445}
+.wallet span,#route-count{background:#15122c;border-color:#6e5695}
+.hero{border-bottom:4px solid var(--ink)}.hero:after{background:linear-gradient(0deg,#120d2e 0%,#1d1039bd 12%,transparent 43%)}
+h1,.route h2,#title,.gold,.ribbon{font-family:Arcade,monospace;font-weight:400;letter-spacing:-.04em}
+h1{font-size:clamp(20px,2.1vw,34px);line-height:1.4;color:#fff1a6;text-shadow:3px 3px #86294b,5px 5px #20132c}
+.hero-copy p{color:#f7e9ef;text-shadow:1px 2px #1b122e}.ribbon{background:#8843b2;color:#fff3bc;font-size:11px;border-color:#27122f;box-shadow:inset 0 2px #ef9dff,0 3px #25122f}
+.loadout{background:#302545;box-shadow:inset 0 3px #654568}.equipment select{background:#211a37;color:#ffeabb}.portrait{background:repeating-linear-gradient(0deg,#31446b 0 4px,#394c78 4px 8px);box-shadow:inset 0 0 0 2px #a699b8}
+.gold{font-size:clamp(15px,1.5vw,23px);background:linear-gradient(#ffdf63 0 49%,#ffbb35 49%);color:#54253c;border:3px solid #3c1738;box-shadow:inset 3px 3px #fff2a2,inset -3px -3px #f08737,0 4px #8d3d41}
+.route{background:#2f2448}.route h2{font-size:clamp(17px,1.8vw,25px);line-height:1.45;color:#ffefb5}.route-head{border-bottom:2px solid #664b80}
+.route li{background:#372d51;color:#ccc0e2;border:2px solid #211933;box-shadow:inset 2px 2px #4b3a62}.route li b{background:#251c39;color:#b7a2ce}.route li.active{background:#194d52;border-color:#7ff9d1;box-shadow:inset 2px 2px #328676}.route li.active b{background:#95ffda;color:#173d42}.route li.active em{color:#a1ffda}
+dialog{background:#322348}#title{font-size:clamp(15px,2vw,25px);line-height:1.55;color:#ffec9c}#actions .card{background:#211a35;box-shadow:inset 2px 2px #847395,0 3px #110e20}.card .art-well{background:repeating-conic-gradient(#42325b 0 25%,#382b51 0 50%);background-size:14px 14px;border-bottom:2px solid var(--color)}#hud>*{border-color:#9479a7;background:#1b142cd9}
+#xp{position:absolute;left:1.6%;top:10%;width:min(192px,32%);padding:3px 6px;background:#1b132de8;border:1px solid #8560aa;font:700 clamp(9px,1vw,12px)/1.4 system-ui;color:#f8e8cb;pointer-events:none}#xp-next{float:right;color:#96f8d9}.xp-track{height:4px;background:#42324f;clear:both}.xp-track i{display:block;height:100%;background:#67fbe0;box-shadow:0 -1px #ceffe4}
+#power{background:#6c3b91;border-color:#241338;box-shadow:inset 2px 2px #c280dd,0 3px #1d1530}
+@media(max-height:560px) and (orientation:landscape){.brand{font-size:12px}.gold{font-size:14px}.ribbon{font-size:10px}.route h2{font-size:15px}h1{font-size:19px}#xp{top:12%}.route li{min-height:20px}}
+@media(max-width:600px) and (orientation:portrait){.brand{font-size:10px}.brand img{width:23px}.wallet{gap:4px}.wallet span{min-width:40px}#xp{top:21%}}
+@media(max-height:560px) and (orientation:landscape){.equipment #map-hero{display:block;font-size:8px;line-height:1}.equipment select{padding-block:0}}
