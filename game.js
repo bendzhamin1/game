@@ -1,7 +1,9 @@
 import {newHero, heroAtCheckpoint, xpNeeded, skillLevel, regenerate} from './progression.js';
 import {roomDifficulty, createEnemy, updateEnemy, updateShots, breakShots, drawShots, drawWarning, pulseRadius, pulseCooldown} from './enemies.js';
 import {rooms, builds, reload, offer, blocked, visible} from './rules.js';
-const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id), canvas=document.querySelector('.stage canvas'), ctx=canvas.getContext('2d');
+const stage=canvas.closest('.stage');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const saveKey='last-bell-school-v1', fresh=()=>({level:0,ranks:[0,0,0,0,0],revived:false,patches:0,training:0,spent:0});
 let save=fresh();
 try{const stored=JSON.parse(localStorage.getItem(saveKey));if(stored && Number.isInteger(stored.level)&&stored.level>=0&&stored.level<=8&&stored.ranks?.length===5)save={...save,...stored};}catch{}
@@ -33,7 +35,7 @@ function begin(){close();mode='fight';$('map').hidden=true;$('play').hidden=fals
   const hp=6+save.training+save.hero.vitality, weapon=weapons[$('weapon').value];
   $('hud-ammo').dataset.weapon=$('weapon').value;
   const difficulty=roomDifficulty(save.level);
-  g={hero:{...save.hero},healing:0,difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:250,boxes,hp,max:hp,ranks:[...save.ranks],weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:difficulty.goal,bossSpawned:false};
+  g={hero:{...save.hero},healing:0,difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:250,boxes,hp,max:hp,ranks:[...save.ranks],weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,hurt:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:difficulty.goal,bossSpawned:false};
 }
 function resume(){close();mode='fight'}
 function pause(){if(mode!=='fight')return;mode='pause';modal('Пауза',rooms[save.level],'После выхода на карту текущий уровень начнётся заново.',[['Продолжить',resume],['На карту',map]])}
@@ -67,7 +69,7 @@ function settleExperience(){
 function victory(){mode='result';save.hero={...g.hero};save.level++;save.ranks=[...g.ranks];persist();tone(920,.35);modal('Уровень пройден',save.level===8?'Ключ от двора':'Страница журнала',save.level===8?'Директор исчез. Дверь во двор открыта.':'Найденная страница и умения сохранены. Следующий уровень откроешь с карты.',[['На карту',map],['Тест награды · +1 нашивка',()=>{save.patches++;persist();map()}]])}
 function defeat(){mode='result';const choices=[['На карту',map]];if(!save.revived)choices.push(['Тест возрождения',()=>{save.revived=true;persist();g.hp=Math.ceil(g.max/2);g.ammo=g.capacity;g.charge=0;g.shield=2;resume()}]);
   modal('Поражение','Свет погас','Можно повторить уровень с карты. Тестовое возрождение доступно один раз за главу.',choices)}
-function hit(damage){if(mode!=='fight'||g.shield>0)return;g.hp=Math.max(0,g.hp-damage);g.shield=1.3;tone(110);if(g.hp<=0)defeat()}
+function hit(damage){if(mode!=='fight'||g.shield>0)return;g.hp=Math.max(0,g.hp-damage);g.hurt=.32;g.shield=1.3;tone(110);if(g.hp<=0){draw();defeat()}}
 function impulse(){if(mode!=='fight'||g.cd>0)return;g.cd=pulseCooldown;breakShots(g);g.shield=.8;g.effects.push({x:g.x,y:g.y,r:pulseRadius,color:'#97e5d3',life:.4});for(const e of g.enemies)if(dist(e,g)<=pulseRadius){e.hp-=2;e.dash=0;let d=dist(e,g)||1;const x=constrain(e.x+42*(e.x-g.x)/d,20,880),y=constrain(e.y+42*(e.y-g.y)/d,38,460);if(!blocked(x,y,g.boxes,8)){e.x=x;e.y=y;e.corner=null}}tone(330,.2)}
 $('power').onclick=impulse;
 window.addEventListener('keydown',e=>{if(mode!=='fight')return;if(['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Space'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='Space')impulse();if(e.code==='Escape')pause()});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -76,7 +78,7 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)};pad.onpointerm
 function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function orbitPoint(i){let a=g.time*(g.ranks[3]>=3?3.5:2.5)+i*2*Math.PI/Math.min(g.ranks[3],3);return {x:g.x+Math.cos(a)*54,y:g.y+Math.sin(a)*54}}
 function nearest(){return g.enemies.filter(e=>e.hp>0&&visible(g,e,g.boxes)).sort((a,b)=>dist(a,g)-dist(b,g))[0]}
-function tick(dt){regenerate(g,dt);g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
+function tick(dt){g.hurt=Math.max(0,g.hurt-dt);regenerate(g,dt);g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
   let dx=stick[0]+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   let dy=stick[1]+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
   let d=Math.max(1,Math.hypot(dx,dy)),x=constrain(g.x+dx/d*155*dt,17,883),y=constrain(g.y+dy/d*155*dt,41,460);
@@ -122,13 +124,25 @@ function sprite(name,x,y,width,height){
   const img=textures[name];if(!img.naturalWidth)return false;
   ctx.drawImage(img,x,y,width,height);return true;
 }
+let hurtSprite;
+function tintedHero(){
+  if(hurtSprite||!textures.hero.naturalWidth)return hurtSprite;
+  hurtSprite=document.createElement('canvas');hurtSprite.width=textures.hero.naturalWidth;hurtSprite.height=textures.hero.naturalHeight;
+  const c=hurtSprite.getContext('2d');c.drawImage(textures.hero,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(255,54,73,.65)';c.fillRect(0,0,hurtSprite.width,hurtSprite.height);
+  return hurtSprite;
+}
 function shadow(x,y,rx,ry){ctx.fillStyle='#12172b77';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
 function actor(e,hero=false){
   const key=hero?'hero':e.kind,h=hero?58:e.boss?83:43,w=h*(textures[key].naturalWidth/(textures[key].naturalHeight||1)||.9);
   const bob=Math.sin(g.time*(hero&&g.walking?14:6)+e.x*.03)*(hero&&!g.walking?.6:2);
   shadow(e.x,e.y+4,w*.34,5);
   ctx.save();ctx.translate(e.x,e.y);ctx.scale(hero?(g.facing||1):1,1);
+  if(hero && g.walking)ctx.rotate(.065*Math.sin(g.time*14));
+  if(e.wind>0)ctx.scale(1.07,.95);
   if(!sprite(key,-w/2,-h+9+bob,w,h))dot(0,0,11,hero?'#ffd765':'#c271ef');
+  if(hero && g.hurt>0 && tintedHero()){
+    ctx.globalAlpha=g.hurt/.32;ctx.drawImage(hurtSprite,-w/2,-h+9+bob,w,h);
+  }
   ctx.restore();
   if(e.mark>0)dot(e.x,e.y-h+6,3,builds[4][1]);
 }
@@ -153,8 +167,12 @@ function lightArena(){
   ctx.restore();
 }
 function draw(){const t=g.time;
-  ctx.imageSmoothingEnabled=false;ctx.setTransform(.5,0,0,.5,0,0);
+  stage.style.setProperty('--hurt',g.hurt/.32*(reducedMotion.matches?.42:.85));
+  ctx.imageSmoothingEnabled=false;ctx.setTransform(canvas.width/900,0,0,canvas.height/480,0,0);
   if(!sprite('arena',0,0,900,480))rect(0,0,900,480,'#284e68');
+  ctx.save();ctx.globalCompositeOperation='screen';
+  for(let i=0;i<4;i++)glow(72+i*230,28,38+5*Math.sin(t*1.8+i*2),'#ffb045');
+  ctx.restore();
   for (const p of g.pools){ctx.globalAlpha=.4;dot(p.x,p.y,p.r,builds[2][1]);ctx.globalAlpha=1}
   const prop=['desk','desk','vault','desk','lab','computer','vault','desk'][save.level];
   for(const b of g.boxes){shadow(b.x+b.w*.52,b.y+b.h*.72,b.w*.55,b.h*.38);if(!sprite(prop,b.x-2,b.y-12,b.w+4,b.h+15))rect(b.x,b.y,b.w,b.h,'#a9774e')}
