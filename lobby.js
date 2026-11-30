@@ -1,6 +1,6 @@
 // Keep the scenery independent of the battle clock and the gameplay RNG.
 const stars=document.querySelector('.stars');
-for(let i=0;i<60;i++){
+for(let i=0;i<22;i++){
   const star=document.createElement('i');
   star.style.left=((i*67.4+7)%100)+'%';
   star.style.top=((i*i*1.91+i*5.9)%92)+'%';
@@ -8,14 +8,22 @@ for(let i=0;i<60;i++){
   if(i%7===0)star.className='bright';
   stars.append(star);
 }
-const moon=document.querySelector('#moon').getContext('2d');
-for(let y=0;y<28;y++)for(let x=0;x<28;x++){
-  const d=Math.hypot(x-13.5,y-13.5);
-  if(d>13.2)continue;
-  let color=d>12.1?'#83cbff':x+y<29?'#fff8d2':'#bdebf7';
-  if([[8,9,2.6],[16,6,1.5],[18,18,3.6],[7,17,1.5]].some(([a,b,r])=>Math.hypot(x-a,y-b)<r))color='#a1d1ec';
-  moon.fillStyle=color;moon.fillRect(x,y,1,1);
+// Match the lights to the painted panes and moon in the original chapter artwork.
+const facade=document.querySelector('.facade');
+function paintLights(){
+  const layer=document.querySelector('.facade-light');
+  const c=layer.getContext('2d');c.drawImage(facade,0,0,layer.width,layer.height);
+  const pixels=c.getImageData(0,0,layer.width,layer.height);
+  for(let i=0;i<pixels.data.length;i+=4){
+    const x=(i/4)%layer.width, y=Math.floor(i/4/layer.width);
+    const [r,g,b]=pixels.data.subarray(i,i+3);
+    const windowLight=y>115&&y<265&&r>174&&g>70&&r>b*1.4;
+    const moonLight=x>512&&y<102&&g>165&&b>165;
+    pixels.data[i+3]=windowLight?125:moonLight?85:0;
+  }
+  c.putImageData(pixels,0,0);
 }
+if(facade.complete&&facade.naturalWidth)paintLights();else facade.addEventListener('load',paintLights,{once:true});
 for(const name of ['equipment','route']){
   const panel=document.getElementById(name+'-panel');
   document.getElementById(name+'-open').onclick=()=>panel.showModal();
