@@ -1,8 +1,9 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171432"><title>Последний звонок - прятки в темноте</title><link rel="stylesheet" href="style.css?v=e66617d91b92"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171432"><title>Последний звонок - прятки в темноте</title><link rel="stylesheet" href="style.css?v=96a424f09c8c"></head>
 <body><header><div class="bar"><div class="brand"><img src="art/bell.webp" alt=""><div>Последний звонок<small>Прятки в темноте</small></div></div><div class="wallet"><span title="Страницы журнала"><img src="art/journal.webp" alt="Страницы журнала"><b id="pages">0/7</b></span><span title="Нашивки"><img src="art/patch.webp" alt="Нашивки"><b id="patches">0</b></span><button id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false">♪</button></div></div></header>
 <main>
 <section id="map" class="lobby" aria-labelledby="chapter-title">
-  <div class="lobby-stack">
+  <div class="lobby-stack" data-page="chapter">
+  <section id="chapter-panel" role="tabpanel" aria-labelledby="chapter-tab">
   <div class="school-scene">
     <img class="facade" src="art/school.webp" width="640" height="360" alt="Школьные ворота, часовая башня и бирюзовая луна" fetchpriority="high">
     <canvas class="facade-light" width="640" height="360" aria-hidden="true"></canvas>
@@ -11,20 +12,26 @@
     <img class="courtyard-hero" src="art/lobby-hero.webp" alt="Новенький у ворот">
     <div class="scene-caption"><h1 id="chapter-title">Школа после звонка</h1><p>Собери семь страниц журнала и забери у директора ключ от двора.</p></div>
   </div>
-  <div class="lobby-actions">
-    <button class="tile" id="equipment-open" aria-haspopup="dialog"><img src="art/bag.webp" alt=""><span>Снаряжение</span></button>
-    <button class="gold" id="start"></button>
-    <button class="tile" id="route-open" aria-haspopup="dialog"><img src="art/journal.webp" alt=""><span>Маршрут</span></button>
-  </div>
-  <div id="progress" role="status"></div>
-  </div>
-</section>
-<dialog id="equipment-panel" class="lobby-panel">
-  <button class="dismiss" aria-label="Закрыть">×</button><img class="profile" src="art/lobby-hero.webp" alt=""><p class="kicker">Снаряжение</p><h2>Новенький</h2><p id="map-hero"></p>
-  <label for="weapon">Оружие</label><select id="weapon"><option value="pencil">Карандаш</option><option value="chalk">Мел</option></select>
-</dialog>
-<dialog id="route-panel" class="route lobby-panel">
-  <button class="dismiss" aria-label="Закрыть">×</button><div class="route-head"><div><small>Глава I</small><h2>Маршрут</h2></div><span id="route-count"></span></div><ol id="rooms"></ol>
-</dialog>
+  <div class="chapter-controls"><button class="gold" id="start"></button><div id="progress" role="status"></div></div>
+  </section>
+  <section class="inventory tab-page" id="equipment-panel" role="tabpanel" aria-labelledby="equipment-tab" hidden>
+    <div class="page-heading"><div><small>Персонаж</small><h1>Снаряжение</h1></div><span id="map-hero"></span></div>
+    <div class="character-sheet">
+      <div class="hero-select"><div class="hero-preview"><button id="prev-hero" aria-label="Предыдущий герой">‹</button><img id="hero-portrait" alt=""><button id="next-hero" aria-label="Следующий герой">›</button></div><h2 id="hero-name"></h2><small id="hero-index"></small></div>
+      <div class="gear-info"><dl id="hero-stats"></dl><div class="ability"><img id="skill-icon" alt=""><div><strong id="skill-name"></strong><p id="skill-desc"></p></div></div>
+      <label for="weapon">Оружие <select id="weapon"><option value="pencil">Карандаш</option><option value="chalk">Мел</option></select></label></div>
+    </div>
+    <div class="empty-slots" role="img" aria-label="Четыре пустых слота снаряжения"><i></i><i></i><i></i><i></i></div>
+  </section>
+  <section class="tab-page atlas" id="route-panel" role="tabpanel" aria-labelledby="route-tab" hidden>
+    <div class="page-heading"><div><small>План школы · Глава I</small><h1>Маршрут</h1></div><span id="route-count"></span></div>
+    <div class="plan-view"><img class="plan-floor" src="art/school-plan.webp" alt=""><div class="trail" aria-hidden="true"></div><ol id="rooms"></ol></div>
+    <div class="legend"><span>✓ Пройдено</span><span>◆ Вы здесь</span><span>▣ Закрыто</span></div>
+  </section>
+  <div class="tab-rail" role="tablist" aria-label="Разделы игры">
+    <button id="equipment-tab" role="tab" aria-controls="equipment-panel" aria-selected="false" tabindex="-1"><img src="art/bag.webp" alt="">Снаряжение</button>
+    <button id="chapter-tab" role="tab" aria-controls="chapter-panel" aria-selected="true"><img src="art/bell.webp" alt="">Глава</button>
+    <button id="route-tab" role="tab" aria-controls="route-panel" aria-selected="false" tabindex="-1"><img src="art/journal.webp" alt="">Маршрут</button>
+  </div></div></section>
 <section id="play" hidden><div class="stage"><canvas width="300" height="160" aria-label="Игровая арена школы"></canvas><div id="hud"><strong id="hud-room"></strong><span id="hud-hp"></span><span id="hud-ammo"></span><span id="hud-enemies"></span></div><div id="xp"><span id="xp-readout"></span><span id="xp-next"></span><div class="xp-track"><i id="xp-fill"></i></div></div><button id="pause" aria-label="Пауза">Ⅱ</button><div id="stick" aria-label="Джойстик"><i></i></div><button id="power" title="Импульс разбивает снаряды рядом. Восстановление — 15 с."><img src="art/electric.webp" alt=""><span>Импульс</span></button></div><aside>WASD / стрелки · Движение　 Пробел · Разбить снаряды рядом　 Остановись с пустым магазином для перезарядки</aside></section>
-<dialog id="dialog"><img id="dialog-icon" src="art/journal.webp" alt=""><p class="kicker" id="eyebrow"></p><h2 id="title"></h2><p id="message"></p><div id="actions"></div></dialog></main><script type="module" src="lobby.js?v=cf3e25b16351"></script><script type="module" src="game.js?v=f2cb37eb4ee6"></script></body></html>
+<dialog id="dialog"><img id="dialog-icon" src="art/journal.webp" alt=""><p class="kicker" id="eyebrow"></p><h2 id="title"></h2><p id="message"></p><div id="actions"></div></dialog></main><script type="module" src="lobby.js?v=7698e7972e85"></script><script type="module" src="game.js?v=a4f659cc95c4"></script></body></html>

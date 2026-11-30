@@ -24,13 +24,21 @@ function paintLights(){
   c.putImageData(pixels,0,0);
 }
 if(facade.complete&&facade.naturalWidth)paintLights();else facade.addEventListener('load',paintLights,{once:true});
-for(const name of ['equipment','route']){
-  const panel=document.getElementById(name+'-panel');
-  document.getElementById(name+'-open').onclick=()=>panel.showModal();
-  panel.querySelector('.dismiss').onclick=()=>panel.close();
-  panel.addEventListener('click',event=>{
-    if(event.target!==panel)return;
-    const b=panel.getBoundingClientRect();
-    if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)panel.close();
-  });
+const tabs=[...document.querySelectorAll('.tab-rail [role="tab"]')];
+function selectTab(tab){
+  for(const item of tabs){
+    const selected=item===tab;
+    item.setAttribute('aria-selected',String(selected));
+    item.tabIndex=selected?0:-1;
+    document.getElementById(item.getAttribute('aria-controls')).hidden=!selected;
+  }
+  document.querySelector('.lobby-stack').dataset.page=tab.id.split('-')[0];
 }
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectTab(tab);
+  tab.onkeydown=e=>{
+    const index={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+    if(index===undefined)return;
+    e.preventDefault();selectTab(tabs[index]);tabs[index].focus();
+  };
+});
