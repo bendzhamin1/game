@@ -1,7 +1,8 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171432"><title>Последний звонок - прятки в темноте</title><link rel="stylesheet" href="style.css"></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171432"><title>Последний звонок - прятки в темноте</title><link rel="stylesheet" href="style.css?v=e66617d91b92"></head>
 <body><header><div class="bar"><div class="brand"><img src="art/bell.webp" alt=""><div>Последний звонок<small>Прятки в темноте</small></div></div><div class="wallet"><span title="Страницы журнала"><img src="art/journal.webp" alt="Страницы журнала"><b id="pages">0/7</b></span><span title="Нашивки"><img src="art/patch.webp" alt="Нашивки"><b id="patches">0</b></span><button id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false">♪</button></div></div></header>
 <main>
 <section id="map" class="lobby" aria-labelledby="chapter-title">
+  <div class="lobby-stack">
   <div class="school-scene">
     <img class="facade" src="art/school.webp" width="640" height="360" alt="Школьные ворота, часовая башня и бирюзовая луна" fetchpriority="high">
     <canvas class="facade-light" width="640" height="360" aria-hidden="true"></canvas>
@@ -16,6 +17,7 @@
     <button class="tile" id="route-open" aria-haspopup="dialog"><img src="art/journal.webp" alt=""><span>Маршрут</span></button>
   </div>
   <div id="progress" role="status"></div>
+  </div>
 </section>
 <dialog id="equipment-panel" class="lobby-panel">
   <button class="dismiss" aria-label="Закрыть">×</button><img class="profile" src="art/lobby-hero.webp" alt=""><p class="kicker">Снаряжение</p><h2>Новенький</h2><p id="map-hero"></p>
@@ -25,4 +27,4 @@
   <button class="dismiss" aria-label="Закрыть">×</button><div class="route-head"><div><small>Глава I</small><h2>Маршрут</h2></div><span id="route-count"></span></div><ol id="rooms"></ol>
 </dialog>
 <section id="play" hidden><div class="stage"><canvas width="300" height="160" aria-label="Игровая арена школы"></canvas><div id="hud"><strong id="hud-room"></strong><span id="hud-hp"></span><span id="hud-ammo"></span><span id="hud-enemies"></span></div><div id="xp"><span id="xp-readout"></span><span id="xp-next"></span><div class="xp-track"><i id="xp-fill"></i></div></div><button id="pause" aria-label="Пауза">Ⅱ</button><div id="stick" aria-label="Джойстик"><i></i></div><button id="power" title="Импульс разбивает снаряды рядом. Восстановление — 15 с."><img src="art/electric.webp" alt=""><span>Импульс</span></button></div><aside>WASD / стрелки · Движение　 Пробел · Разбить снаряды рядом　 Остановись с пустым магазином для перезарядки</aside></section>
-<dialog id="dialog"><img id="dialog-icon" src="art/journal.webp" alt=""><p class="kicker" id="eyebrow"></p><h2 id="title"></h2><p id="message"></p><div id="actions"></div></dialog></main><script type="module" src="lobby.js"></script><script type="module" src="game.js"></script></body></html>
+<dialog id="dialog"><img id="dialog-icon" src="art/journal.webp" alt=""><p class="kicker" id="eyebrow"></p><h2 id="title"></h2><p id="message"></p><div id="actions"></div></dialog></main><script type="module" src="lobby.js?v=cf3e25b16351"></script><script type="module" src="game.js?v=5019afd1b481"></script></body></html>
