@@ -3,6 +3,7 @@ const grips={
   hero:[[60,63],[58,59],[59,59],[59,63],[70,55],[66,55],[72,53],[65,56],[35,45],[74,50],[67,54],[74,51]],
   athlete:[[62,50],[66,44],[63,48],[60,53],[67,49],[61,54],[61,55],[60,54],[68,57],[72,46],[63,55],[78,57]],
   scholar:[[58,59],[59,51],[58,49],[58,58],[67,49],[67,52],[68,51],[65,51],[54,55],[72,44],[64,48],[64,25]],
+  bully:[[59,57],[59,57],[59,58],[59,57],[65,57],[62,55],[63,59],[63,55],[56,49],[72,52],[60,53],[60,40]],
   quiet:[[60,58],[65,45],[65,50],[60,56],[68,51],[63,56],[69,53],[60,55],[68,45],[74,44],[66,51],[75,50]]
 };
 const images=new Map(),hurtSheets=new Map(),iceSheets=new Map();
@@ -17,7 +18,7 @@ const itemGrip={
   whistle:[.53,.52],prism:[.40,.83],shards:[.48,.78],dividers:[.27,.28],
   plane:[.32,.72],sling:[.15,.88],red:[.46,.55]
 };
-export const hues={pencil:'#ffcc68',chalk:'#adfdff',nib:'#7dcfff',racket:'#92ffe7',ball:'#ffa144',whistle:'#ffdb6c',prism:'#eaabff',shards:'#b4daff',dividers:'#ffcb7a',plane:'#ffeda7',sling:'#8df496',red:'#ff7383'};
+export const hues={wad:'#fff5cc',caps:'#fea342',top:'#4eedce',pencil:'#ffcc68',chalk:'#adfdff',nib:'#7dcfff',racket:'#92ffe7',ball:'#ffa144',whistle:'#ffdb6c',prism:'#eaabff',shards:'#b4daff',dividers:'#ffcb7a',plane:'#ffeda7',sling:'#8df496',red:'#ff7383'};
 export function idleFrame(time){
   const phase=time%2.6;
   return phase<.74?0:phase<1.38?1:phase<1.55?2:phase<1.95?1:3;
@@ -79,7 +80,7 @@ export function drawProjectile(c,b,weapon,t){
   c.save();c.translate(b.x+reach*b.dx,b.y-18+reach*b.dy);c.rotate(Math.atan2(b.dy,b.dx));
   c.strokeStyle=color;c.lineWidth=2;
   c.beginPath();c.moveTo(-14,0);c.lineTo(-2,0);c.stroke();
-  if(['ball','plane','prism','shards','chalk'].includes(icon)){
+  if(['ball','plane','prism','shards','chalk','wad','caps','top'].includes(icon)){
     const item=imageFor(icon);
     if(item.naturalWidth){
       c.rotate(icon==='ball'||icon==='shards'?t*10:Math.PI/4);

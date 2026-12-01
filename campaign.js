@@ -7,7 +7,7 @@ export const rooms=chapters.flatMap(c=>c.rooms);
 export const campaignLength=rooms.length;
 export function chapterAt(level){return chapters.find(c=>level<c.start+c.rooms.length)||chapters.at(-1)}
 export function isFinalRoom(level){const c=chapterAt(level);return level===c.start+c.rooms.length-1}
-export const companions={2:{id:'athlete',name:'Спортсменка'},4:{id:'scholar',name:'Отличница'},6:{id:'quiet',name:'Тихоня'}};
+export const companions={2:{id:'athlete',name:'Спортсменка'},4:{id:'scholar',name:'Отличница'},6:{id:'quiet',name:'Тихоня'},7:{id:'bully',name:'Хулиган'}};
 export const caseKind=level=>isFinalRoom(level)||(level+1)%4===0?'honors':'school';
 export const cases={
   school:{name:'Кейс находок',icon:'case-blue',rolls:1,tokens:1},

@@ -1,7 +1,8 @@
-import {inventory} from './items.js?v=423ea9d0b842';
-import {cases} from './campaign.js?v=3b3f42904e56';
+import {inventory,gearRarity,rarities} from './items.js?v=ba4aebf13137';
+import {cases} from './campaign.js?v=5fdb7ac3dea2';
 const craftable=['badge','watch'];
-const pool=['vest','coil',...craftable];
+// Conditional chances within the equipment roll, from common to legendary.
+const equipmentOdds=[['vest',.52],['coil',.81],['badge',.95],['watch',1]];
 export function openCase(save,kind,random=Math.random){
   const box=cases[kind];
   if(!box||!(save.cases[kind]>0))return null;
@@ -14,9 +15,9 @@ export function openCase(save,kind,random=Math.random){
     if(roll<.4){save.parts+=2;rewards.push({icon:'parts',text:'Детали ×2'})}
     else if(roll<.75){save.patches+=2;rewards.push({icon:'patch',text:'Нашивки ×2'})}
     else{
-      const id=pool[Math.floor(random()*pool.length)];
-      if(save.owned.includes(id)){save.parts+=3;rewards.push({icon:'parts',text:inventory[id].name+' · повтор → 3 детали'})}
-      else{save.owned.push(id);rewards.push({icon:inventory[id].icon,text:inventory[id].name})}
+      const draw=random(),id=equipmentOdds.find(([,threshold])=>draw<threshold)[0];
+      if(save.owned.includes(id)){save.parts+=3;rewards.push({icon:inventory[id].icon,rarity:gearRarity(id),text:inventory[id].name+' · повтор → 3 детали'})}
+      else{save.owned.push(id);rewards.push({icon:inventory[id].icon,rarity:gearRarity(id),text:inventory[id].name})}
     }
   }
   save.lastDrop={box:box.name,rewards};return save.lastDrop;
@@ -44,6 +45,6 @@ export function showWorkshop(save){
   const drop=document.getElementById('case-drop');drop.replaceChildren();
   if(save.lastDrop){
     const heading=document.createElement('strong');heading.textContent=save.lastDrop.box+' · получено';drop.append(heading);
-    for(const reward of save.lastDrop.rewards){const entry=document.createElement('span');entry.append(icon(reward.icon),reward.text);drop.append(entry)}
+    for(const reward of save.lastDrop.rewards){const entry=document.createElement('span');entry.append(icon(reward.icon),reward.text);if(reward.rarity){entry.append(' · '+rarities[reward.rarity].name);entry.style.color=rarities[reward.rarity].color};drop.append(entry)}
   }
 }

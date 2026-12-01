@@ -1,26 +1,43 @@
-import {duels} from './duels.js?v=665c952db7b7';
-import {chapters,cases} from './campaign.js?v=3b3f42904e56';
-import {inventory,roomPrize} from './items.js?v=423ea9d0b842';
+import {duels} from './duels.js?v=2231863506ff';
+import {chapters,cases} from './campaign.js?v=5fdb7ac3dea2';
+import {heroHealth,trainingLimit,trainingPoints} from './progression.js?v=4195f7104e25';
+import {inventory,roomPrize} from './items.js?v=ba4aebf13137';
 export const characters=[
   {key:'hero', name:'Новенький', hp:6, speed:155, attack:1, skill:'Импульс', icon:'electric', description:'Отталкивает врагов и на миг защищает героя.'},
   {key:'athlete', name:'Спортсменка', hp:7, speed:171, attack:.9, skill:'Рывок', icon:'sneaker', description:'Быстро проскальзывает вперёд с короткой неуязвимостью. Укрытия останавливают рывок.'},
   {key:'scholar', name:'Отличница', hp:5, speed:155, attack:1.1, skill:'Всё по плану', icon:'ribbon', description:'На 3 секунды замедляет врагов и их снаряды вдвое.'},
-  {key:'quiet', name:'Тихоня', hp:5, speed:163, attack:1, skill:'Меня здесь нет', icon:'whisper', description:'На 3 секунды оставляет двойника, который отвлекает обычных врагов.'}
+  {key:'quiet', name:'Тихоня', hp:5, speed:163, attack:1, skill:'Меня здесь нет', icon:'whisper', description:'На 3 секунды оставляет двойника, который отвлекает обычных врагов.'},
+  {key:'bully',name:'Хулиган',hp:8,speed:149,attack:1,skill:'Топот',icon:'top',description:'Бьёт по полу и оглушает обычных врагов рядом на две секунды.'}
 ];
 export function currentCharacter(key){return characters.find(c=>c.key===key)||characters[0]}
-export function renderLoadout(save,character,cost){
+export function renderLoadout(save,character,cost,previewKey=character.key){
   const el=id=>document.getElementById(id);
+  const equipped=character;
+  character=currentCharacter(previewKey);
+  const locked=!save.heroes.includes(character.key);
+  const unlockRoom={athlete:'Спортзал',scholar:'Лаборатория',quiet:'Актовый зал',bully:'Крыло директора'};
   el('hero-name').textContent=character.name;
+  el('hero-portrait').classList.toggle('silhouette',locked);el('hero-lock').hidden=!locked;
+  const panel=el('equipment-panel');
+  panel.querySelector('.kit').hidden=locked;panel.querySelector('.gear-info').hidden=locked;
+  panel.querySelector('.character-sheet').classList.toggle('locked-preview',locked);
+  el('hero-roster').replaceChildren(...characters.map(c=>{
+    const button=document.createElement('button'),img=document.createElement('img');
+    const closed=!save.heroes.includes(c.key);
+    button.dataset.hero=c.key;button.setAttribute('aria-pressed',String(c.key===previewKey));
+    button.setAttribute('aria-label',c.name+(closed?' · закрыт':''));img.src='art/'+c.key+'.webp';img.alt='';
+    button.append(img);
+    if(closed){img.className='silhouette';const lock=document.createElement('img');lock.src='art/lock.webp';lock.alt='';lock.className='roster-lock';button.append(lock)}
+    return button;
+  }));
 
   const unlocked=characters.filter(c=>save.heroes.includes(c.key));
-  const next=characters.find(c=>!save.heroes.includes(c.key));
-  el('hero-index').textContent=next?'Открыто '+unlocked.length+' / '+characters.length+' · '+next.name+' — '+({athlete:'Спортзал',scholar:'Лаборатория',quiet:'Актовый зал'}[next.key]):'Открыты все 4 героя';
-  for(const id of ['prev-hero','next-hero'])el(id).disabled=unlocked.length<2;
+  el('hero-index').textContent=locked?(character.key==='bully'?'Директор оставил его на продлёнке. Победи директора в главе I.':'Откроется после уровня «'+unlockRoom[character.key]+'».'):'Открыто героев · '+unlocked.length+' / '+characters.length;
   el('map-hero').textContent='Ур. '+save.hero.level+' · '+save.hero.xp+'/'+cost+' XP';
   const stats=[
-    ['Здоровье','heart',(character.hp+save.training+save.hero.vitality+(save.armor==='badge'?2:0))+' HP'],
+    ['Здоровье','heart',heroHealth(save,character)+' HP'],
     ['Скорость','sneaker',Math.round(100*character.speed/155)+'%'],
-    ['Урон оружия','geometry',Math.round(100*character.attack)+'%'],
+    ['Темп стрельбы','geometry',Math.round(100*character.attack)+'%'],
     ['Регенерация','regen',save.hero.regen+' / 20 с']
   ];
   el('hero-stats').replaceChildren(...stats.map(([name,icon,value])=>{
@@ -31,17 +48,31 @@ export function renderLoadout(save,character,cost){
   el('skill-desc').textContent=character.description+' Разбивает снаряды рядом.';
   el('skill-icon').src='art/'+character.icon+'.webp';
   const preview=el('hero-portrait'),courtyard=document.querySelector('.courtyard-hero');
-  for(const canvas of [preview,courtyard]){
-    canvas.dataset.character=character.key;
-    canvas.dataset.weapon=inventory[save.weapon].icon;
-  }
-  courtyard.setAttribute('aria-label',character.name+' у ворот');
+  preview.dataset.character=character.key;preview.dataset.weapon=locked?'':inventory[save.weapon].icon;
+  courtyard.dataset.character=equipped.key;courtyard.dataset.weapon=inventory[save.weapon].icon;
+  courtyard.setAttribute('aria-label',equipped.name+' у ворот');
+  const rank=save.trainingByHero[character.key],points=trainingPoints(save),hp=heroHealth(save,character);
+  el('train-name').textContent=character.name+' · Выносливость';
+  el('train-rank').textContent='Тренировки '+rank+' / '+trainingLimit+' · осталось '+(trainingLimit-rank);
+  el('train-meter').max=trainingLimit;el('train-meter').value=rank;
+  el('train-info').textContent=locked?'Тренировка станет доступна с героем.':'Очки команды: '+points+' · +1 за первое прохождение уровня.';
+  el('train').disabled=locked||!points||rank>=trainingLimit;
+  el('train').textContent=rank===trainingLimit?'Выносливость на максимуме':'Тренировать · ♥ '+hp+' → '+(hp+1)+' · 1 очко';
 
 }
 export function renderRoute(chapter,save,character){
   const names=chapter.rooms,level=Math.max(0,Math.min(names.length,save.level-chapter.start)),columns=names.length/2;
   const list=document.getElementById('rooms'),trail=document.querySelector('.trail'),detail=document.getElementById('route-prize');
-  document.querySelector('.plan-floor').src='art/'+chapter.plan+'.webp';
+  const floor=document.querySelector('.plan-floor'),plan=chapter.plan.replace('-plan','');
+  if(floor.dataset.plan!==plan){
+    floor.dataset.plan=plan;floor.style.gridTemplateColumns='repeat('+columns+',1fr)';
+    floor.replaceChildren(...names.map((_,i)=>{
+      const tile=document.createElement('img');tile.src='art/layers/route/'+plan+'/'+(i+1)+'.webp';tile.alt='';
+      tile.style.gridColumn=String(1+(i<columns?i:names.length-1-i));tile.style.gridRow=String(1+Math.floor(i/columns));
+      return tile;
+    }));
+  }
+  Array.from(floor.children).forEach((tile,i)=>tile.classList.toggle('undiscovered',i>level));
   document.getElementById('route-title').textContent=chapter.name;
   const nav=document.getElementById('route-chapters');
   nav.replaceChildren(...chapters.map((c,i)=>{
@@ -83,7 +114,10 @@ export function renderRoute(chapter,save,character){
         const tag=document.createElement('span');tag.append(icon(r.icon),r.name);detail.append(tag);
       }
     }
-    btn.onclick=select;btn.append(marker,caption,icons);node.append(btn);list.append(node);
+    btn.onclick=select;btn.append(marker,caption,icons);
+    if(prize.hero?.id==='bully'){
+      const tag=document.createElement('small');tag.className='hero-unlock';tag.textContent='+ Хулиган';btn.append(tag);
+    }node.append(btn);list.append(node);
     if(i===Math.min(level,names.length-1))select();
 
   });

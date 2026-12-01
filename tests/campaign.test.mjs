@@ -34,7 +34,7 @@ test('each boss warns before every attack and gives reload time even in phase tw
 test('old checkpoints receive cases once, spending survives reload and duplicates become parts',()=>{
   const save={level:8,cleared:8,patches:5,owned:['vest'],character:'quiet'};
   restoreInventory(save);
-  assert.deepEqual(save.cases,{school:6,honors:2});assert.equal(save.heroes.length,4);
+  assert.deepEqual(save.cases,{school:6,honors:2});assert.equal(save.heroes.length,5);
   assert.equal(grantPrize(save,7),false);
   const rolls=[0,.99,0];openCase(save,'school',()=>rolls.shift());
   assert.equal(save.parts,3);assert.equal(save.tokens,1);
@@ -42,4 +42,30 @@ test('old checkpoints receive cases once, spending survives reload and duplicate
   assert.ok(craft(save,'watch'));assert.equal(craft(save,'watch'),false);
   const reload=JSON.parse(JSON.stringify(save));restoreInventory(reload);
   assert.deepEqual(reload,save);
+});
+
+import {restoreTraining,trainEndurance,trainingPoints} from '../progression.js';
+import {orbitUpgrades,orbitBlockChance,orbitRadius} from '../rules.js';
+test('old training survives, new training belongs to its recipient',()=>{
+  const keys=['hero','athlete','bully'],save={cleared:8,spent:3,training:3,heroes:['hero','athlete']};
+  restoreTraining(save,keys);assert.deepEqual(save.trainingByHero,{hero:3,athlete:3,bully:0});
+  assert.equal(trainEndurance(save,'bully'),false);assert.equal(trainEndurance(save,'athlete'),true);
+  assert.equal(trainingPoints(save),4);restoreTraining(save,keys);assert.deepEqual(save.trainingByHero,{hero:3,athlete:4,bully:0});
+});
+test('orbit branches scale independently and cap at three upgrades',()=>{
+  assert.equal(orbitBlockChance(orbitUpgrades()),0);
+  assert.equal(orbitRadius(orbitUpgrades({radius:8})),108);
+  assert.equal(orbitBlockChance(orbitUpgrades({radius:1,guard:3})),.36);
+});
+
+import {applyFrost} from '../enemies.js';
+test('duel frost has fixed duration and a volley cannot refresh it',()=>{
+  for(const rank of [1,2,7]){
+    const boss={encounter:true};
+    assert.equal(applyFrost(boss,rank),true);assert.equal(boss.chill,.32);
+    boss.chill=.1;assert.equal(applyFrost(boss,rank),false);assert.equal(boss.chill,.1);
+    boss.chill=0;boss.frostWard=.7;assert.equal(applyFrost(boss,rank),false);
+    boss.frostWard=0;assert.equal(applyFrost(boss,rank),true);
+  }
+  const mob={};applyFrost(mob,2);assert.equal(mob.chill,2);
 });

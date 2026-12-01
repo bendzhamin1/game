@@ -1,28 +1,39 @@
-import {companions,cases,caseKind,isFinalRoom,campaignLength} from './campaign.js?v=3b3f42904e56';
+import {companions,cases,caseKind,isFinalRoom,campaignLength} from './campaign.js?v=5fdb7ac3dea2';
 export const inventory = {
-  pencil:{slot:'weapon',name:'Карандаш',icon:'pencil',detail:'6 выстрелов · точная одиночная атака',capacity:6,interval:.4,speed:460,damage:1,spread:[0]},
-  chalk:{slot:'weapon',name:'Мел',icon:'chalk',detail:'3 залпа · веер из трёх осколков',capacity:3,interval:.7,speed:350,damage:.85,spread:[-.11,0,.11]},
-  nib:{slot:'weapon',name:'Перо старосты',icon:'nib',detail:'4 выстрела · первый выстрел пробивает ещё две цели',capacity:4,interval:.45,speed:500,damage:1.35,spread:[0],firstPierce:2},
-  shards:{slot:'weapon',name:'Звёздный мел',icon:'shards',detail:'2 залпа · широкая дуга из пяти осколков',capacity:2,interval:.65,speed:370,damage:1,spread:[-.28,-.14,0,.14,.28],price:5},
-  red:{slot:'weapon',name:'Перо директора',icon:'red',detail:'5 выстрелов · последняя черта наносит тройной урон',capacity:5,interval:.37,speed:500,damage:1.3,spread:[0],lastDamage:3},
-  compassPen:{slot:'weapon',name:'Циркуль Кеплера',icon:'dividers',detail:'4 выстрела · за 180 шагов игла набирает двойной урон',capacity:4,interval:.58,speed:530,damage:1.55,spread:[0],distanceBoost:true,price:9},
-  racket:{slot:'weapon',name:'Ракетка',icon:'racket',detail:'5 подач · двойной волан узким веером',capacity:5,interval:.51,speed:460,damage:.82,spread:[-.065,.065]},
-  ball:{slot:'weapon',name:'Вышибала',icon:'ball',detail:'3 броска · тяжёлый мяч насквозь проходит первую цель',capacity:3,interval:.76,speed:325,damage:2.1,spread:[0],pierce:1},
-  whistle:{slot:'weapon',name:'Свисток',icon:'whistle',detail:'3 трели · три звуковые волны широким веером',capacity:3,interval:.64,speed:370,damage:.88,spread:[-.22,0,.22]},
-  prism:{slot:'weapon',name:'Призма',icon:'prism',detail:'6 лучей · быстрая стрельба светом',capacity:6,interval:.32,speed:620,damage:.82,spread:[0]},
-  plane:{slot:'weapon',name:'Самолётик',icon:'plane',detail:'4 запуска · двойной урон после 180 шагов полёта',capacity:4,interval:.53,speed:355,damage:1.35,spread:[0],distanceBoost:true},
-  sling:{slot:'weapon',name:'Рогатка',icon:'sling',detail:'7 ластиков · быстрый выстрел, последний с двойным уроном',capacity:7,interval:.31,speed:490,damage:.79,spread:[0],lastDamage:2},
+  pencil:{slot:'weapon',name:'Карандаш',icon:'pencil',detail:'6 выстрелов · точная одиночная атака',capacity:6,interval:.4,speed:460,spread:[0]},
+  chalk:{slot:'weapon',name:'Мел',icon:'chalk',detail:'3 залпа · веер из трёх осколков',capacity:3,interval:.7,speed:350,spread:[-.11,0,.11]},
+  nib:{slot:'weapon',name:'Перо старосты',icon:'nib',detail:'4 выстрела · первый выстрел пробивает ещё две цели',capacity:4,interval:.45,speed:500,spread:[0],firstPierce:2},
+  shards:{slot:'weapon',name:'Звёздный мел',icon:'shards',detail:'2 залпа · широкая дуга из пяти осколков',capacity:2,interval:.65,speed:370,spread:[-.28,-.14,0,.14,.28],price:5},
+  red:{slot:'weapon',name:'Перо директора',icon:'red',detail:'5 выстрелов · последняя черта пробивает ещё две цели',capacity:5,interval:.37,speed:500,spread:[0],lastPierce:2},
+  compassPen:{slot:'weapon',name:'Циркуль Кеплера',icon:'dividers',detail:'4 выстрела · после 180 шагов игла пробивает ещё одну цель',capacity:4,interval:.58,speed:530,spread:[0],distanceBoost:true,price:9},
+  racket:{slot:'weapon',name:'Ракетка',icon:'racket',detail:'5 подач · двойной волан узким веером',capacity:5,interval:.51,speed:460,spread:[-.065,.065]},
+  ball:{slot:'weapon',name:'Вышибала',icon:'ball',detail:'3 броска · тяжёлый мяч насквозь проходит первую цель',capacity:3,interval:.76,speed:325,spread:[0],pierce:1},
+  whistle:{slot:'weapon',name:'Свисток',icon:'whistle',detail:'3 трели · три звуковые волны широким веером',capacity:3,interval:.64,speed:370,spread:[-.22,0,.22]},
+  prism:{slot:'weapon',name:'Призма',icon:'prism',detail:'6 лучей · быстрая стрельба светом',capacity:6,interval:.32,speed:620,spread:[0]},
+  plane:{slot:'weapon',name:'Самолётик',icon:'plane',detail:'4 запуска · после 180 шагов пробивает ещё одну цель',capacity:4,interval:.53,speed:355,spread:[0],distanceBoost:true},
+  sling:{slot:'weapon',name:'Рогатка',icon:'sling',detail:'7 ластиков · быстрый выстрел, последний пробивает ещё одну цель',capacity:7,interval:.31,speed:490,spread:[0],lastPierce:1},
+  wad:{slot:'weapon',name:'Бумажный ком',icon:'wad',detail:'8 бросков · короткий интервал между бросками',capacity:8,interval:.29,speed:390,spread:[0]},
+  caps:{slot:'weapon',name:'Крышки',icon:'caps',detail:'4 залпа · пара крышек летит в разные стороны',capacity:4,interval:.48,speed:460,spread:[-.08,.08]},
+  top:{slot:'weapon',name:'Волчок',icon:'top',detail:'3 запуска · пробивает две дополнительные цели',capacity:3,interval:.59,speed:360,spread:[0],pierce:2},
   badge:{slot:'armor',name:'Щит старосты',icon:'badge',detail:'+2 к максимальному здоровью в каждом бою'},
   watch:{slot:'armor',name:'Песочные часы',icon:'hourglass',detail:'В начале боя уникальное умение наготове. Его перезарядка короче на 4 секунды'},
   coil:{slot:'armor',name:'Катушка Теслы',icon:'electric',detail:'Каждый разбитый активным умением снаряд возвращает один заряд оружия',price:7},
   vest:{slot:'armor',name:'Жилет дежурного',icon:'vest',detail:'Один раз за бой полностью поглощает попадание',price:3},
   ribbon:{slot:'armor',name:'Закладка времени',icon:'ribbon',detail:'Возвращает уникальное умение на 3 секунды раньше'}
 };
+export const rarities={
+  common:{name:'Обычная',color:'#a9e3cd'},
+  rare:{name:'Редкая',color:'#72cfff'},
+  epic:{name:'Эпическая',color:'#dc91ff'},
+  legendary:{name:'Легендарная',color:'#ffcd67'}
+};
+const gearRarities={vest:'common',coil:'rare',badge:'epic',watch:'legendary',ribbon:'epic',shards:'rare',compassPen:'epic',red:'legendary',nib:'rare'};
+export function gearRarity(id){return gearRarities[id]||'common'}
 export const arsenals={
   hero:['pencil','chalk','nib'],athlete:['racket','ball','whistle'],
-  scholar:['prism','shards','compassPen'],quiet:['plane','sling','red']
+  scholar:['prism','shards','compassPen'],quiet:['plane','sling','red'],bully:['wad','caps','top']
 };
-const basicWeapons=['pencil','chalk','racket','ball','whistle','prism','plane','sling'];
+const basicWeapons=['pencil','chalk','racket','ball','whistle','prism','plane','sling','wad','caps','top'];
 export function selectArsenal(save,key){
   const arsenal=arsenals[key]||arsenals.hero;
   const preferred=save.loadouts[key];
@@ -60,6 +71,9 @@ export function restoreInventory(save){
   save.heroes=[...new Set(['hero',...(save.heroes||[]),...(legacy?Object.keys(save.loadouts||{}):[]),save.character])].filter(id=>Object.hasOwn(arsenals,id));
   if(legacy)for(let i=0;i<save.cleared;i++)awardCollectibles(save,i);
   for(let i=save.cleared;i<save.level;i++)grantPrize(save,i);
+  // Existing chapter-one graduates also get the new companion, without replaying the prize.
+  if(save.cleared>=8 && !save.heroes.includes('bully'))save.heroes.push('bully');
+  if(!save.character || !save.heroes.includes(save.character))save.character='hero';
   save.loadouts={...save.loadouts};
   if(save.weapon && save.owned.includes(save.weapon)){
     const owner=Object.keys(arsenals).find(key=>arsenals[key].includes(save.weapon));
@@ -93,7 +107,13 @@ export function showItems(save){
         const hint=document.createElement('small');hint.textContent=item.price?'Лавка · '+priceText(item.price):id==='red'?'Крыло директора':'Награда за класс';option.append(hint);
         option.title=hint.textContent;
       }
-      name.textContent=item.name;option.append(radio,makeIcon(item),name);return option;
+      if(id){
+        const rarity=rarities[gearRarity(id)];
+        option.style.setProperty('--item-tint',rarity.color);
+        option.dataset.rarity=gearRarity(id);
+        const grade=document.createElement('small');grade.className='item-grade';grade.textContent=rarity.name;name.append(item.name,grade);
+      }else name.textContent=item.name;
+      option.append(radio,makeIcon(item),name);return option;
     }));
     document.getElementById(slot+'-detail').textContent=inventory[save[slot]]?.detail||'';
   }

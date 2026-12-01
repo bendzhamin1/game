@@ -57,7 +57,12 @@ function attack(g,e){
     case 'seal':disk(g.x,g.y,46);for(let i=0;i<(hard?6:4);i++){const angle=i*TAU/(hard?6:4)+e.turn;disk(g.x+Math.cos(angle)*92,g.y+Math.sin(angle)*92,25)}break;
     case 'auction':ring(hard?24:18,2);ray(a,900,15);break;
   }
-  e.title=titles[key];e.shapes=shapes;e.aim=a;e.phase='warn';e.timer=hard?.84:1.08;e.wind=e.timer;
+  if(hard&&!spec.minor){
+    if(key==='hands')fan(3,.23,185,a+.83);
+    if(key==='charge')fan(3,.22,175,a-.75);
+    if(key==='seal')fan(3,.23,190);
+  }
+  e.title=titles[key];e.shapes=shapes;e.aim=a;e.phase='warn';e.timer=hard?(spec.minor?.84:.74):1.08;e.wind=e.timer;
 }
 function within(g,s){
   if(s.kind==='disk')return Math.hypot(g.x-s.x,g.y-s.y)<=s.r+7;
@@ -101,7 +106,7 @@ export function drawDuel(c,e,f){
   c.strokeStyle=warning?color:'#fff4da';c.fillStyle=color;
   for(const s of e.shapes){
     c.save();c.translate(s.x,s.y);c.lineWidth=2;
-    if(warning)c.setLineDash([8,5]);
+    if(warning&&s.kind==='shot')c.setLineDash([8,5]);
     if(s.kind==='disk'){
       c.beginPath();c.arc(0,0,s.r,0,TAU);c.globalAlpha=warning?.22:.60;c.fill();c.globalAlpha=1;c.stroke();
     }else{
@@ -109,7 +114,14 @@ export function drawDuel(c,e,f){
       if(s.kind==='shot'){
         if(warning){c.beginPath();c.moveTo(12,0);c.lineTo(s.length,0);c.stroke()}
       }else{
-        c.globalAlpha=warning?.22:.65;c.fillRect(0,-s.width,s.length,s.width*2);c.globalAlpha=1;c.strokeRect(0,-s.width,s.length,2*s.width);
+        c.globalAlpha=warning?.22:.65;c.fillRect(0,-s.width,s.length,s.width*2);c.globalAlpha=1;
+        if(s.kind==='rush'){
+          c.beginPath();c.moveTo(0,0);c.lineTo(s.length,0);c.lineTo(s.length-10,-6);
+          c.moveTo(s.length,0);c.lineTo(s.length-10,6);c.stroke();
+        }else{
+          // Area damage is a filled zone with patterned edges, not a directional arrow.
+          for(let x=0;x<s.length;x+=22)c.fillRect(x,-s.width,3,s.width*2);
+        }
       }
     }
     c.restore();

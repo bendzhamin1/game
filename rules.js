@@ -1,4 +1,4 @@
-export {rooms} from './campaign.js?v=3b3f42904e56';
+export {rooms} from './campaign.js?v=5fdb7ac3dea2';
 export const builds = [
   ['Геометрия','#e5bf69','Секущая','Биссектриса','Теорема','Карандаш пробивает цель','Два расходящихся выстрела','Залп из трёх карандашей'],
   ['Электротехника','#81dceb','Искра','Цепь','Гроза','Разряд раз в три секунды','Разряд бьёт вторую цель','Гроза бьёт до четырёх целей'],
@@ -35,3 +35,10 @@ export function visible(a,b,boxes){
   for(let i=1;i<n;i++) if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,boxes))return false;
   return true;
 }
+
+export function orbitUpgrades(value){
+  const rank=n=>Math.max(0,Math.min(3,Number.isInteger(n)?n:0));
+  return {radius:rank(value?.radius),guard:rank(value?.guard)};
+}
+export const orbitRadius=upgrades=>54+18*upgrades.radius;
+export const orbitBlockChance=upgrades=>.12*upgrades.guard;

@@ -1,4 +1,4 @@
-import {enemyKind} from './enemies.js?v=ab45271c846f';
+import {enemyKind} from './enemies.js?v=4af376d54c8d';
 
 const names={shade:'Тень',compass:'Циркуль',runner:'Бегун',scribe:'Писец',ringer:'Звонарь',director:'Директор',warden:'Сторож',broker:'Букмекер'};
 

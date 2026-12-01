@@ -1,5 +1,5 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171432"><title>Последний звонок - прятки в темноте</title><link rel="icon" href="art/bell.webp"><link rel="stylesheet" href="style.css?v=3683908c9570"></head>
-<body><header><div class="bar"><div class="brand"><img src="art/bell.webp" alt=""><div>Последний звонок<small>Прятки в темноте</small></div></div><div class="wallet"><span title="Страницы журнала"><img src="art/journal.webp" alt="Страницы журнала"><b id="pages">0/7</b></span><span title="Нашивки"><img src="art/patch.webp" alt="Нашивки"><b id="patches">0</b></span><span title="Жетоны мастерской"><img src="art/tokens.webp" alt="Жетоны"><b id="tokens">0</b></span><button id="motion" title="Остановить анимацию меню" aria-label="Остановить анимацию меню">Ⅱ</button><button id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false">♪</button></div></div></header>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171432"><title>Последний звонок - прятки в темноте</title><link rel="icon" href="art/bell.webp"><link rel="stylesheet" href="style.css?v=c2e922fb31fb"></head>
+<body><header><div class="bar"><div class="brand"><button type="button" id="home-bell" title="На главную" aria-label="На главную"><img src="art/bell.webp" alt=""></button><div>Последний звонок<small>Прятки в темноте</small></div></div><div class="wallet"><span title="Страницы журнала"><img src="art/journal.webp" alt="Страницы журнала"><b id="pages">0/7</b></span><span title="Нашивки"><img src="art/patch.webp" alt="Нашивки"><b id="patches">0</b></span><span title="Жетоны мастерской"><img src="art/tokens.webp" alt="Жетоны"><b id="tokens">0</b></span><button id="motion" title="Остановить анимацию меню" aria-label="Остановить анимацию меню">Ⅱ</button><button id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false">♪</button></div></div></header>
 <main>
 <section id="map" class="lobby" aria-labelledby="chapter-title">
   <div class="lobby-stack" data-page="chapter">
@@ -7,7 +7,6 @@
   <div class="school-scene">
     <img class="facade" src="art/school.webp" width="640" height="360" alt="Школьные ворота, часовая башня и бирюзовая луна" fetchpriority="high">
     <canvas class="facade-light" width="640" height="360" aria-hidden="true"></canvas>
-    <div class="stars" aria-hidden="true"></div>
     <span class="scene-chapter"><img src="art/bell.webp" alt="">Глава I</span>
     <canvas class="courtyard-hero" width="116" height="96" role="img" aria-label="Новенький у ворот"></canvas>
     <div class="scene-caption"><h1 id="chapter-title">Школа после звонка</h1><p>Собери семь страниц журнала и забери у директора ключ от двора.</p></div>
@@ -17,8 +16,11 @@
   <section class="inventory tab-page" id="equipment-panel" role="tabpanel" aria-labelledby="equipment-tab" hidden>
     <div class="page-heading"><div><small>Персонаж</small><h1>Снаряжение</h1></div><span id="map-hero"></span></div>
     <div class="character-sheet">
-      <div class="hero-select"><div class="hero-preview"><button id="prev-hero" aria-label="Предыдущий герой">‹</button><canvas id="hero-portrait" width="116" height="96" aria-hidden="true"></canvas><button id="next-hero" aria-label="Следующий герой">›</button></div><h2 id="hero-name"></h2><small id="hero-index"></small></div>
+      <div class="hero-select"><div class="hero-preview"><button id="prev-hero" aria-label="Предыдущий герой">‹</button><canvas id="hero-portrait" width="116" height="96" aria-hidden="true"></canvas><img id="hero-lock" src="art/lock.webp" alt="Герой закрыт" hidden><button id="next-hero" aria-label="Следующий герой">›</button></div><h2 id="hero-name"></h2><small id="hero-index"></small><div id="hero-roster" role="group" aria-label="Герои"></div></div>
       <div class="gear-info"><dl id="hero-stats"></dl><div class="ability"><img id="skill-icon" alt=""><div><strong id="skill-name"></strong><p id="skill-desc"></p></div></div>
+        <section class="training" aria-labelledby="train-name"><strong id="train-name">Тренировка выносливости</strong>
+          <div id="train-rank"></div><progress id="train-meter" aria-label="Тренировки выносливости" max="16" value="0"></progress>
+          <small id="train-info"></small><button id="train"></button></section>
       </div>
     </div>
     <div class="kit"><fieldset><legend>Оружие</legend><div class="item-list" id="weapon-list"></div><small id="weapon-detail"></small></fieldset>
@@ -27,14 +29,14 @@
   <section class="tab-page" id="shop-panel" role="tabpanel" aria-labelledby="shop-tab" hidden>
     <div class="page-heading"><div><h1>Школьная лавка</h1></div><img src="art/patch.webp" width="36" alt=""></div>
     <h2 class="section-title">Кейсы за прохождение</h2><div id="case-shelf" class="loot-shelf"></div>
-    <details class="drop-table"><summary>Что внутри?</summary>Жетоны гарантированы. Каждая находка: 40% — две детали, 35% — две нашивки, 25% — экипировка. Повтор предмета даёт три детали.</details>
+    <details class="drop-table"><summary>Что внутри?</summary>Жетоны гарантированы. Каждая находка: 40% — две детали, 35% — две нашивки, 25% — экипировка. При выпадении экипировки: обычная — 52%, редкая — 29%, эпическая — 14%, легендарная — 5%. Повтор предмета даёт три детали.</details>
     <div id="case-drop" role="status"></div>
     <h2 class="section-title">Мастерская <small id="materials"></small></h2><div id="craft-list" class="loot-shelf"></div>
     <h2 class="section-title">За нашивки</h2><div id="shop-list"></div><p id="shop-message" role="status"></p>
   </section>
   <section class="tab-page atlas" id="route-panel" role="tabpanel" aria-labelledby="route-tab" hidden>
     <div class="page-heading"><div><small id="route-title">План школы · Глава I</small><h1>Маршрут</h1></div><span id="route-count"></span></div>
-    <nav id="route-chapters" aria-label="Главы маршрута"></nav><div class="plan-view"><img class="plan-floor" src="art/school-plan.webp" alt=""><div class="trail" aria-hidden="true"></div><ol id="rooms"></ol></div><div id="route-prize" aria-live="polite"></div>
+    <nav id="route-chapters" aria-label="Главы маршрута"></nav><div class="plan-view"><div class="plan-floor" aria-hidden="true"></div><div class="trail" aria-hidden="true"></div><ol id="rooms"></ol></div><div id="route-prize" aria-live="polite"></div>
 
   </section>
   <div class="tab-rail" role="tablist" aria-label="Разделы игры">
@@ -50,4 +52,10 @@
     <div id="wave-track"></div><progress id="duel-hp" aria-label="Здоровье противника" value="1" max="1" hidden></progress>
   </div>
   <div class="stage"><canvas width="600" height="320" aria-label="Игровая арена школы"></canvas><div id="hud"><strong id="hud-room"></strong><span id="hud-hp"></span><span id="hud-ammo"></span><span id="hud-enemies"></span></div><div id="xp"><span id="xp-readout"></span><span id="xp-next"></span><div class="xp-track"><i id="xp-fill"></i></div></div><button id="pause" aria-label="Пауза">Ⅱ</button><div id="stick" aria-label="Джойстик"><i></i></div><button id="power" title="Импульс разбивает снаряды рядом. Восстановление — 15 с."><img src="art/electric.webp" alt=""><span>Импульс</span></button></div></div><aside>WASD / стрелки · Движение　 Пробел · Разбить снаряды рядом　 Остановись с пустым магазином для перезарядки</aside></section>
-<dialog id="dialog"><img id="dialog-icon" src="art/journal.webp" alt=""><p class="kicker" id="eyebrow"></p><h2 id="title"></h2><p id="message"></p><div id="actions"></div></dialog></main><script type="module" src="lobby.js?v=37a69ca9cb8f"></script><script type="module" src="game.js?v=5025783bd73e"></script></body></html>
+<dialog id="celebration" aria-labelledby="celebrate-title">
+  <div class="reward-sky" aria-hidden="true"><div class="reward-rays"></div><div class="fireworks"></div></div>
+  <div class="chest-act" aria-hidden="true"><div class="chest-art"><i></i><i></i></div><div class="chest-glow"></div></div>
+  <div class="reward-result"><img class="victory-icon" src="art/patch.webp" alt=""><p class="kicker" id="celebrate-kicker"></p>
+    <h2 id="celebrate-title"></h2><p id="celebrate-desc"></p><ul id="reward-list"></ul><div id="reward-actions"></div></div>
+  <button type="button" class="skip-reveal">Показать награды</button>
+</dialog><dialog id="dialog"><img id="dialog-icon" src="art/journal.webp" alt=""><p class="kicker" id="eyebrow"></p><h2 id="title"></h2><p id="message"></p><div id="actions"></div></dialog></main><script type="module" src="lobby.js?v=99661213df19"></script><script type="module" src="game.js?v=d72c17b0f536"></script></body></html>

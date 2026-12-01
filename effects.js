@@ -1,4 +1,4 @@
-import {drawFigure} from './sprites.js?v=416b5690e8d8';
+import {drawFigure} from './sprites.js?v=15e9e17c865b';
 
 const tau=Math.PI*2;
 export function burst(g,kind,x,y,r,color,duration){
@@ -21,6 +21,13 @@ export function drawEffect(c,f,t,reduced){
     if(p>.12)circle(c,f.x,f.y,Math.max(1,(p-.12)*f.r*.88));
     for(let i=0;i<12;i++){
       const a=i*tau/12;c.fillRect(f.x+Math.cos(a)*(r+5),f.y+Math.sin(a)*(r+5),4,3);
+    }
+  }else if(f.kind==='stomp'){
+    c.translate(f.x,f.y);c.scale(1,.63);c.globalAlpha=1-p;
+    c.lineWidth=5*(1-p)+1;circle(c,0,0,6+ease*f.r);
+    for(let i=0;i<9;i++){
+      c.rotate(tau/9);c.beginPath();c.moveTo(6,0);c.lineTo(ease*f.r*.38,5);
+      c.lineTo(ease*f.r*.63,-4);c.lineTo(ease*f.r,1);c.stroke();
     }
   }else if(f.kind==='plan'){
     c.translate(f.x,f.y);c.rotate(-p*.8);c.globalAlpha=(1-p)*.85;

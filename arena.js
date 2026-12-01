@@ -1,4 +1,4 @@
-import {blocked} from './rules.js?v=8b6427221055';
+import {blocked} from './rules.js?v=56809b45a4a4';
 
 // Floor edges follow the painted wall bases, curtains and foreground of each 900 × 480 room.
 const edges = [

@@ -1,15 +1,6 @@
-import {makeCourtyard} from './courtyard.js?v=26b9119e8d66';
-import {drawFigure,idleFrame,imageFor} from './sprites.js?v=416b5690e8d8';
+import {loadScenery,paintScenery} from './courtyard.js?v=e917ee83f6b0';
+import {drawFigure,idleFrame,imageFor} from './sprites.js?v=15e9e17c865b';
 // Keep the scenery independent of the battle clock and the gameplay RNG.
-const stars=document.querySelector('.stars');
-for(let i=0;i<22;i++){
-  const star=document.createElement('i');
-  star.style.left=((i*67.4+7)%100)+'%';
-  star.style.top=((i*i*1.91+i*5.9)%92)+'%';
-  star.style.setProperty('--delay',-(i%11)*.73+'s');
-  if(i%7===0)star.className='bright';
-  stars.append(star);
-}
 const facade=document.querySelector('.facade'),layer=document.querySelector('.facade-light');
 const lobby=document.getElementById('map'),stack=lobby.querySelector('.lobby-stack');
 const courtyard=lobby.querySelector('.courtyard-hero'),portrait=document.getElementById('hero-portrait');
@@ -22,23 +13,20 @@ function motionLabel(){
 }
 motion.onclick=()=>{stopped=!stopped;motionLabel()};
 preference.addEventListener('change',()=>{stopped=preference.matches;motionLabel()});motionLabel();
-function prepare(){
-  if(facade.getAttribute('src')==='art/school.webp')paint=makeCourtyard(facade,layer);
-  else{
-    const c=layer.getContext('2d');
-    paint=t=>{
-      c.drawImage(facade,0,0,640,360);
-      for(let y=284;y<351;y+=2){
-        const dx=Math.round(3*Math.sin(t*2+y*.64));
-        c.drawImage(facade,70,y,500,2,70+dx,y,500,2);
-      }
-    };
-  }
-  stillFrame='';paint(0);
+let sceneryVersion=0;
+async function prepare(){
+  const version=++sceneryVersion,c=layer.getContext('2d'),src=facade.getAttribute('src');
+  const name=src.includes('yard')?'yard':src.includes('cellar')?'cellar':'school';
+  paint=null;c.clearRect(0,0,640,360);
+  try{
+    const planes=await loadScenery(name);
+    if(version!==sceneryVersion||src!==facade.getAttribute('src'))return;
+    paint=t=>paintScenery(c,name,planes,t);stillFrame='';paint(0);
+  }catch{ /* The original poster remains visible if a layer cannot be downloaded. */ }
 }
 facade.addEventListener('load',prepare);if(facade.complete&&facade.naturalWidth)prepare();
 function figure(canvas,preview,time){
-  const key=canvas.dataset.character,weapon=canvas.dataset.weapon;if(!key||!weapon)return;
+  const key=canvas.dataset.character,weapon=canvas.dataset.weapon;if(!key)return;
   const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
   const phase=time%7.8;
   let frame=idleFrame(time);
@@ -60,7 +48,7 @@ function tickLobby(now){
   if(stopped){
     const actor=page==='chapter'?courtyard:portrait;
     if(actor.dataset.character){
-      const loaded=imageFor('motion/'+actor.dataset.character).naturalWidth && imageFor(actor.dataset.weapon).naturalWidth;
+      const loaded=imageFor('motion/'+actor.dataset.character).naturalWidth && (!actor.dataset.weapon||imageFor(actor.dataset.weapon).naturalWidth);
       const signature=[page,actor.dataset.character,actor.dataset.weapon,loaded,!!paint].join('/');
       if(signature===stillFrame)return;
       stillFrame=signature;

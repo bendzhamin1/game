@@ -1,5 +1,5 @@
-import {canStand,spawnPoint} from './arena.js?v=a6eca537803a';
-import {blocked, visible} from './rules.js?v=8b6427221055';
+import {canStand,spawnPoint} from './arena.js?v=a3fd9dfcd62e';
+import {blocked, visible} from './rules.js?v=56809b45a4a4';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export const pulseRadius = 132;
@@ -7,16 +7,26 @@ export const pulseCooldown = 15;
 
 // Speed in arena pixels per second. Distance is where a ranged enemy stops advancing.
 const types = {
-  shade:   {hp:3, speed:48, range:0},
+  shade:   {hp:2, speed:48, range:0},
   compass: {hp:3, speed:39, range:265, windup:.8, interval:3.3, color:'#7ceeff'},
   runner:  {hp:4, speed:56, range:135, windup:.78, interval:3.6, color:'#ffab50'},
-  scribe:  {hp:4, speed:38, range:218, windup:.85, interval:4.2, color:'#ff91d7'},
+  scribe:  {hp:5, speed:38, range:218, windup:.85, interval:4.2, color:'#ff91d7'},
   ringer:  {hp:6, speed:33, range:165, windup:1.05, interval:5.2, color:'#83f8b9'},
   warden:{hp:91,speed:39,range:155,windup:.86,interval:3.1,color:'#fbc465'},
   broker:{hp:118,speed:33,range:224,windup:.95,interval:3.4,color:'#d18bff'},
   director:{hp:76,speed:28, range:190, windup:1.1, interval:3.8, color:'#ffc577'}
 };
 
+// Returns true only on entry into the chilled state, so a volley makes one ice burst.
+export function applyFrost(enemy, rank){
+  if(!rank || enemy.frostWard>0)return false;
+  const enters=!(enemy.chill>0);
+  if(enemy.encounter){
+    enemy.chill=.32;
+    enemy.frostWard=1.6;
+  }else enemy.chill=rank>=2 ? 2 : 1;
+  return enters;
+}
 export function roomDifficulty(level) {
   return {goal:18+4*level, cap:5+level, waveSize:3+Math.floor(level/3),
     waveDelay:4.2-.18*level, healthScale:1+.27*level, damage:1+Math.floor(level/3)};
@@ -86,6 +96,8 @@ function angles(e) {
     default: return [0];
   }
 }
+function isRush(enemy){return enemy.kind==='runner'||(enemy.kind==='warden'&&enemy.attacks%2===1)}
+function rushSpeed(level){return 285+level*6}
 function fire(g,e,level){
   const speed=(e.kind==='compass'?242:e.kind==='ringer'?95:144)+4*level;
   for(const offset of angles(e)){
@@ -98,11 +110,11 @@ export function updateEnemy(g,e,level,dt,hit) {
   const spec=types[e.kind], towards=Math.atan2(g.y-e.y,g.x-e.x);
   if(e.dash>0){
     e.dash-=dt;
-    if(!move(e,e.aim,dt*(285+level*6),g,false))e.dash=0;
+    if(!move(e,e.aim,dt*rushSpeed(level),g,false))e.dash=0;
   }else if(e.wind>0){
     e.wind=Math.max(0,e.wind-dt);
     if(!e.wind){
-      if(e.kind==='runner'||(e.kind==='warden'&&e.attacks%2===1))e.dash=.52;
+      if(isRush(e))e.dash=.52;
       else if(e.kind==='director' && e.attacks%3===2){
         const offset=towards-e.aim;
         if(Math.abs(Math.atan2(Math.sin(offset),Math.cos(offset)))<.26 && visible(e,g,g.boxes))hit(e.damage);
@@ -135,18 +147,31 @@ export function breakShots(g){
     g.effects.push({x:p.x,y:p.y,r:9,color:p.color,life:.19});return false;
   });
 }
-export function drawWarning(ctx,e){
+export function drawWarning(ctx,e,g){
   if(e.wind<=0)return;
-  const spec=types[e.kind];
+  const spec=types[e.kind],rush=isRush(e);
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.aim);ctx.strokeStyle=spec.color;
-  ctx.lineWidth=2;ctx.globalAlpha=.55+.4*(1-e.wind/spec.windup);ctx.setLineDash([7,6]);
+  ctx.lineWidth=2;ctx.globalAlpha=.55+.4*(1-e.wind/spec.windup);
   if(e.kind==='director' && e.attacks%3===2){
     ctx.fillStyle='#ffbd5d55';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,990,-.26,.26);ctx.fill();
     ctx.restore();return;
   }
-  for(const a of angles(e)){
-    const reach=e.kind==='runner'?155:e.kind==='compass'?420:62;
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*reach,Math.sin(a)*reach);ctx.stroke();
+  if(rush){
+    const limit=rushSpeed(g.threat)*.52,dx=Math.cos(e.aim),dy=Math.sin(e.aim);
+    const radius=e.boss?20:11;
+    let reach=0;
+    for(let d=4;d<=limit && canStand(e.x+d*dx,e.y+d*dy,g,radius);d+=4)reach=d;
+    ctx.setLineDash([]);
+    if(reach>8){
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(reach,0);
+      ctx.lineTo(reach-9,-5);ctx.moveTo(reach,0);ctx.lineTo(reach-9,5);ctx.stroke();
+    }
+  }else{
+    ctx.setLineDash([7,6]);
+    const reach=e.kind==='compass'?420:62;
+    for(const angle of angles(e)){
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(angle)*reach,Math.sin(angle)*reach);ctx.stroke();
+    }
   }
   ctx.restore();
 }
