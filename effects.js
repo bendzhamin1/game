@@ -1,4 +1,4 @@
-import {drawFigure} from './sprites.js?v=63312760b500';
+import {drawFigure} from './sprites.js?v=416b5690e8d8';
 
 const tau=Math.PI*2;
 export function burst(g,kind,x,y,r,color,duration){

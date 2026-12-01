@@ -1,5 +1,5 @@
-import {canStand,spawnPoint} from './arena.js?v=c650b079bf7f';
-import {blocked, visible} from './rules.js?v=58882cfb276d';
+import {canStand,spawnPoint} from './arena.js?v=a6eca537803a';
+import {blocked, visible} from './rules.js?v=8b6427221055';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export const pulseRadius = 132;
@@ -12,6 +12,8 @@ const types = {
   runner:  {hp:4, speed:56, range:135, windup:.78, interval:3.6, color:'#ffab50'},
   scribe:  {hp:4, speed:38, range:218, windup:.85, interval:4.2, color:'#ff91d7'},
   ringer:  {hp:6, speed:33, range:165, windup:1.05, interval:5.2, color:'#83f8b9'},
+  warden:{hp:91,speed:39,range:155,windup:.86,interval:3.1,color:'#fbc465'},
+  broker:{hp:118,speed:33,range:224,windup:.95,interval:3.4,color:'#d18bff'},
   director:{hp:76,speed:28, range:190, windup:1.1, interval:3.8, color:'#ffc577'}
 };
 
@@ -25,10 +27,10 @@ export function enemyKind(level,ordinal){
   return level>=2 && slot===6?'ringer':roster[slot];
 }
 export function createEnemy(g,level,boss=false) {
-  const kind=boss?'director':enemyKind(level,g.spawned),spec=types[kind];
+  const kind=boss?(g.chapter?.boss||'director'):enemyKind(level,g.spawned),spec=types[kind];
   const p=spawnPoint(g,boss);
   if(!p)return null;
-  const hp=boss?spec.hp:Math.ceil(spec.hp*g.difficulty.healthScale);
+  const hp=boss?Math.ceil(spec.hp*(g.bossScale||1)):Math.ceil(spec.hp*g.difficulty.healthScale);
   return {...p,kind,boss,hp,max:hp,damage:g.difficulty.damage+(boss?1:0),mark:0,
     speed:spec.speed+1.4*level,delay:1.1+Math.random()*1.4,wind:0,dash:0,aim:0,attacks:0};
 }
@@ -78,6 +80,8 @@ function angles(e) {
   switch(e.kind){
     case 'scribe': return [-.4,-.2,0,.2,.4];
     case 'ringer': return Array.from({length:10},(_,i)=>i*2*Math.PI/10);
+    case 'warden':return [-.6,-.3,0,.3,.6];
+    case 'broker':return Array.from({length:11},(_,i)=>(i+e.attacks*.38)*2*Math.PI/11);
     case 'director': return e.attacks%2===0?[-.44,-.22,0,.22,.44]:Array.from({length:12},(_,i)=>i*Math.PI/6);
     default: return [0];
   }
@@ -98,8 +102,8 @@ export function updateEnemy(g,e,level,dt,hit) {
   }else if(e.wind>0){
     e.wind=Math.max(0,e.wind-dt);
     if(!e.wind){
-      if(e.kind==='runner')e.dash=.52;
-      else if(e.boss && e.attacks%3===2){
+      if(e.kind==='runner'||(e.kind==='warden'&&e.attacks%2===1))e.dash=.52;
+      else if(e.kind==='director' && e.attacks%3===2){
         const offset=towards-e.aim;
         if(Math.abs(Math.atan2(Math.sin(offset),Math.cos(offset)))<.26 && visible(e,g,g.boxes))hit(e.damage);
       }else fire(g,e,level);
@@ -136,7 +140,7 @@ export function drawWarning(ctx,e){
   const spec=types[e.kind];
   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.aim);ctx.strokeStyle=spec.color;
   ctx.lineWidth=2;ctx.globalAlpha=.55+.4*(1-e.wind/spec.windup);ctx.setLineDash([7,6]);
-  if(e.boss && e.attacks%3===2){
+  if(e.kind==='director' && e.attacks%3===2){
     ctx.fillStyle='#ffbd5d55';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,990,-.26,.26);ctx.fill();
     ctx.restore();return;
   }

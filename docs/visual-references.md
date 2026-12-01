@@ -41,3 +41,11 @@
 
 - Центральная ось, холодный камень и золотое освещение задают масштаб финальному залу. [High Peak Castle](https://github.com/wenshitaiyi/dead-cells-map/blob/main/dist/img/biomes/high-peak-castle.jpg)
 - Сине-фиолетовая глубина подчёркивает редкие тёплые акценты вдоль прохода. [Throne Room](https://github.com/wenshitaiyi/dead-cells-map/blob/main/dist/img/biomes/throne-room.jpg)
+
+## Механика наград и свет на главном экране
+
+У сундуков Clash Royale силуэт и отделка сообщают о качестве ещё до открытия. В школьной лавке синий кейс с одной защёлкой даёт одну находку, фиолетовый кейс с золотыми уголками — две. Гарантированные жетоны и вероятности находок указаны в лавке. [Сундуки RoyaleAPI](https://github.com/RoyaleAPI/cr-api-assets/tree/master/chests)
+
+В Archero 2 форма предмета передаёт слот, а принадлежность к набору заметна в палитре. У школьных персонажей у каждого своё оружие, а одна и та же иконка предмета используется на маршруте, в результате открытия кейса и в снаряжении. [Предметы Archero 2](https://github.com/ERocks/Archero2-Resources) · [Офлайн-каталог вики Game Vault](https://github.com/BerciMihai/ArcheroArmory/blob/main/catalog/runes.json)
+
+Для школы ориентиры — контраст цветных источников света в Dead Cells и кинематографическое освещение REPLACED. На главном экране отдельные слои отвечают за движение луны, колокола и отражений. Цвет силуэта противника зарезервирован для читаемых боевых состояний. [REPLACED](https://store.steampowered.com/app/1663850/REPLACED/)

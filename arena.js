@@ -1,11 +1,13 @@
-import {blocked} from './rules.js?v=58882cfb276d';
+import {blocked} from './rules.js?v=8b6427221055';
 
 // Floor edges follow the painted wall bases, curtains and foreground of each 900 × 480 room.
 const edges = [
   [42,122,855,438], [45,120,846,426], [59,128,841,427], [60,155,837,425],
-  [36,166,861,453], [48,155,852,462], [65,139,835,446], [49,145,851,442]
+  [36,166,861,453], [48,155,852,462], [65,139,835,446], [49,145,851,442],
+  [38,152,862,454],[38,147,862,454],[40,168,860,450],[45,146,855,451],
+  [45,157,858,449],[46,157,850,451],[44,155,855,450],[45,161,852,452]
 ];
-export function createArena(level, random=Math.random) {
+export function createArena(level, random=Math.random, remix=false) {
   const [left,top,right,bottom]=edges[level];
   const floor={left,top,right,bottom};
   const boxes=[
@@ -13,6 +15,13 @@ export function createArena(level, random=Math.random) {
     {x:585+random()*50,y:bottom-105-random()*26,w:92,h:45},
     {x:480+random()*60,y:top+32+random()*22,w:78,h:47}
   ];
+  if(remix){
+    const slots=[[.19,.28],[.70,.22],[.26,.68],[.73,.67],[.42,.15],[.53,.81]];
+    for(let i=slots.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
+    for(const [i,b] of boxes.entries()){
+      b.x=left+(right-left)*slots[i][0]-b.w/2;b.y=top+(bottom-top)*slots[i][1]-b.h/2;
+    }
+  }
   return {floor,boxes};
 }
 export function canStand(x,y,{floor,boxes},radius=10) {

@@ -5,7 +5,7 @@ const grips={
   scholar:[[58,59],[59,51],[58,49],[58,58],[67,49],[67,52],[68,51],[65,51],[54,55],[72,44],[64,48],[64,25]],
   quiet:[[60,58],[65,45],[65,50],[60,56],[68,51],[63,56],[69,53],[60,55],[68,45],[74,44],[66,51],[75,50]]
 };
-const images=new Map(),hurtSheets=new Map();
+const images=new Map(),hurtSheets=new Map(),iceSheets=new Map();
 export function imageFor(path){
   if(!images.has(path)){
     const image=new Image();image.src='art/'+path+'.webp';images.set(path,image);
@@ -29,12 +29,25 @@ export function actorFrame(g){
   if(g.aiming && g.ammo && g.shot<.10)return 8;
   return g.walking?4+Math.floor(g.stride)%4:idleFrame(g.time);
 }
-export function drawFigure(c,key,frame,x,y,height,facing=1,weapon='',tilt=0,hurt=0){
+export function drawFigure(c,key,frame,x,y,height,facing=1,weapon='',tilt=0,hurt=0,chill=0){
   const sheet=imageFor('motion/'+key);
   if(!sheet.naturalWidth)return;
   const sx=(frame%4)*96,sy=Math.floor(frame/4)*96,scale=height/67;
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale*facing,scale);
   c.drawImage(sheet,sx,sy,96,96,-48,-82,96,96);
+  if(chill>0){
+    if(!iceSheets.has(key)){
+      const buffer=document.createElement('canvas');buffer.width=sheet.width;buffer.height=sheet.height;
+      const paint=buffer.getContext('2d');paint.drawImage(sheet,0,0);
+      const bitmap=paint.getImageData(0,0,buffer.width,buffer.height),data=bitmap.data;
+      for(let i=0;i<data.length;i+=4){
+        const light=.30*data[i]+.55*data[i+1]+.15*data[i+2];
+        data[i]=light*.65;data[i+1]=60+light*.83;data[i+2]=148+light*.42;
+      }
+      paint.putImageData(bitmap,0,0);iceSheets.set(key,buffer);
+    }
+    c.save();c.globalAlpha*=Math.min(1,chill*6);c.drawImage(iceSheets.get(key),sx,sy,96,96,-48,-82,96,96);c.restore();
+  }
   if(hurt>0){
     if(!hurtSheets.has(key)){
       const buffer=document.createElement('canvas');buffer.width=sheet.width;buffer.height=sheet.height;

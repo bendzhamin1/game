@@ -1,3 +1,4 @@
+import {companions,cases,caseKind,isFinalRoom,campaignLength} from './campaign.js?v=3b3f42904e56';
 export const inventory = {
   pencil:{slot:'weapon',name:'Карандаш',icon:'pencil',detail:'6 выстрелов · точная одиночная атака',capacity:6,interval:.4,speed:460,damage:1,spread:[0]},
   chalk:{slot:'weapon',name:'Мел',icon:'chalk',detail:'3 залпа · веер из трёх осколков',capacity:3,interval:.7,speed:350,damage:.85,spread:[-.11,0,.11]},
@@ -11,6 +12,8 @@ export const inventory = {
   prism:{slot:'weapon',name:'Призма',icon:'prism',detail:'6 лучей · быстрая стрельба светом',capacity:6,interval:.32,speed:620,damage:.82,spread:[0]},
   plane:{slot:'weapon',name:'Самолётик',icon:'plane',detail:'4 запуска · двойной урон после 180 шагов полёта',capacity:4,interval:.53,speed:355,damage:1.35,spread:[0],distanceBoost:true},
   sling:{slot:'weapon',name:'Рогатка',icon:'sling',detail:'7 ластиков · быстрый выстрел, последний с двойным уроном',capacity:7,interval:.31,speed:490,damage:.79,spread:[0],lastDamage:2},
+  badge:{slot:'armor',name:'Щит старосты',icon:'badge',detail:'+2 к максимальному здоровью в каждом бою'},
+  watch:{slot:'armor',name:'Песочные часы',icon:'hourglass',detail:'В начале боя уникальное умение наготове. Его перезарядка короче на 4 секунды'},
   coil:{slot:'armor',name:'Катушка Теслы',icon:'electric',detail:'Каждый разбитый активным умением снаряд возвращает один заряд оружия',price:7},
   vest:{slot:'armor',name:'Жилет дежурного',icon:'vest',detail:'Один раз за бой полностью поглощает попадание',price:3},
   ribbon:{slot:'armor',name:'Закладка времени',icon:'ribbon',detail:'Возвращает уникальное умение на 3 секунды раньше'}
@@ -26,26 +29,36 @@ export function selectArsenal(save,key){
   save.weapon=arsenal.includes(preferred)&&save.owned.includes(preferred)?preferred:arsenal[0];
   save.loadouts[key]=save.weapon;
 }
-const trophies={0:'nib',3:'ribbon',7:'red'};
+const trophies={0:'nib',3:'ribbon',7:'red',11:'badge',15:'watch'};
 const priceText=n=>n+(n===3?' нашивки':' нашивок');
 export function roomPrize(level){
-  return {patches:level===7?5:3,item:trophies[level]};
+  return {patches:isFinalRoom(level)?5:3,item:trophies[level],hero:companions[level],box:caseKind(level)};
 }
 export function roomPrizeText(level){
   const prize=roomPrize(level);
-  return [priceText(prize.patches),inventory[prize.item]?.name].filter(Boolean).join(' + ');
+  return [priceText(prize.patches),cases[prize.box].name,inventory[prize.item]?.name,prize.hero?.name].filter(Boolean).join(' + ');
+}
+function awardCollectibles(save,level){
+  const {item,hero,box}=roomPrize(level);
+  save.cases[box]++;
+  if(item && !save.owned.includes(item))save.owned.push(item);
+  if(hero && !save.heroes.includes(hero.id))save.heroes.push(hero.id);
 }
 export function grantPrize(save,level){
   if(save.cleared>level)return false;
-  const {patches,item}=roomPrize(level);
-  save.patches+=patches;
-  if(item && !save.owned.includes(item))save.owned.push(item);
+  save.patches+=roomPrize(level).patches;awardCollectibles(save,level);
   save.cleared=level+1;
   return true;
 }
 export function restoreInventory(save){
+  const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
   save.owned=[...new Set([...basicWeapons,...(Array.isArray(save.owned)?save.owned:[])])].filter(id=>Object.hasOwn(inventory,id));
-  save.cleared=Math.max(0,Math.min(8,Number.isInteger(save.cleared)?save.cleared:0));
+  save.cleared=Math.min(campaignLength,count(save.cleared));
+  const legacy=!save.cases;
+  save.cases={school:count(save.cases?.school),honors:count(save.cases?.honors)};
+  save.tokens=count(save.tokens);save.parts=count(save.parts);save.endlessBest=count(save.endlessBest);
+  save.heroes=[...new Set(['hero',...(save.heroes||[]),...(legacy?Object.keys(save.loadouts||{}):[]),save.character])].filter(id=>Object.hasOwn(arsenals,id));
+  if(legacy)for(let i=0;i<save.cleared;i++)awardCollectibles(save,i);
   for(let i=save.cleared;i<save.level;i++)grantPrize(save,i);
   save.loadouts={...save.loadouts};
   if(save.weapon && save.owned.includes(save.weapon)){

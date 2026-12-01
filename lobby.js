@@ -1,5 +1,5 @@
-import {makeCourtyard} from './courtyard.js?v=4b3733098c99';
-import {drawFigure,idleFrame,imageFor} from './sprites.js?v=63312760b500';
+import {makeCourtyard} from './courtyard.js?v=26b9119e8d66';
+import {drawFigure,idleFrame,imageFor} from './sprites.js?v=416b5690e8d8';
 // Keep the scenery independent of the battle clock and the gameplay RNG.
 const stars=document.querySelector('.stars');
 for(let i=0;i<22;i++){
@@ -22,8 +22,21 @@ function motionLabel(){
 }
 motion.onclick=()=>{stopped=!stopped;motionLabel()};
 preference.addEventListener('change',()=>{stopped=preference.matches;motionLabel()});motionLabel();
-function prepare(){paint=makeCourtyard(facade,layer);paint(0)}
-if(facade.complete&&facade.naturalWidth)prepare();else facade.addEventListener('load',prepare,{once:true});
+function prepare(){
+  if(facade.getAttribute('src')==='art/school.webp')paint=makeCourtyard(facade,layer);
+  else{
+    const c=layer.getContext('2d');
+    paint=t=>{
+      c.drawImage(facade,0,0,640,360);
+      for(let y=284;y<351;y+=2){
+        const dx=Math.round(3*Math.sin(t*2+y*.64));
+        c.drawImage(facade,70,y,500,2,70+dx,y,500,2);
+      }
+    };
+  }
+  stillFrame='';paint(0);
+}
+facade.addEventListener('load',prepare);if(facade.complete&&facade.naturalWidth)prepare();
 function figure(canvas,preview,time){
   const key=canvas.dataset.character,weapon=canvas.dataset.weapon;if(!key||!weapon)return;
   const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
