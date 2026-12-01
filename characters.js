@@ -1,14 +1,15 @@
+import {inventory} from './items.js?v=2c30b1d5d178';
 export const characters=[
   {key:'hero', name:'Новенький', hp:6, speed:155, attack:1, skill:'Импульс', icon:'electric', description:'Отталкивает врагов и на миг защищает героя.'},
-  {key:'athlete', name:'Спортсменка', hp:7, speed:171, attack:.9, skill:'Рывок', icon:'pencil', description:'Быстро проскальзывает вперёд с короткой неуязвимостью. Укрытия останавливают рывок.'},
-  {key:'scholar', name:'Отличница', hp:5, speed:155, attack:1.1, skill:'Всё по плану', icon:'orbit', description:'На 3 секунды замедляет врагов и их снаряды вдвое.'},
+  {key:'athlete', name:'Спортсменка', hp:7, speed:171, attack:.9, skill:'Рывок', icon:'sneaker', description:'Быстро проскальзывает вперёд с короткой неуязвимостью. Укрытия останавливают рывок.'},
+  {key:'scholar', name:'Отличница', hp:5, speed:155, attack:1.1, skill:'Всё по плану', icon:'ribbon', description:'На 3 секунды замедляет врагов и их снаряды вдвое.'},
   {key:'quiet', name:'Тихоня', hp:5, speed:163, attack:1, skill:'Меня здесь нет', icon:'whisper', description:'На 3 секунды оставляет двойника, который отвлекает обычных врагов.'}
 ];
 export function currentCharacter(key){return characters.find(c=>c.key===key)||characters[0]}
 export function renderLoadout(save,character,cost){
   const el=id=>document.getElementById(id);
   el('hero-name').textContent=character.name;
-  el('hero-portrait').src='art/'+character.key+'.webp';
+
   el('hero-index').textContent=(characters.indexOf(character)+1)+' / '+characters.length;
   el('map-hero').textContent='Ур. '+save.hero.level+' · '+save.hero.xp+'/'+cost+' XP';
   const stats=[
@@ -24,8 +25,13 @@ export function renderLoadout(save,character,cost){
   el('skill-name').textContent=character.skill+' · '+(save.armor==='ribbon'?12:15)+' с';
   el('skill-desc').textContent=character.description+' Разбивает снаряды рядом.';
   el('skill-icon').src='art/'+character.icon+'.webp';
-  document.querySelector('.courtyard-hero').src='art/'+(character.key==='hero'?'lobby-hero':character.key)+'.webp';
-  document.querySelector('.courtyard-hero').alt=character.name+' у ворот';
+  const preview=el('hero-portrait'),courtyard=document.querySelector('.courtyard-hero');
+  for(const canvas of [preview,courtyard]){
+    canvas.dataset.character=character.key;
+    canvas.dataset.weapon=inventory[save.weapon].icon;
+  }
+  courtyard.setAttribute('aria-label',character.name+' у ворот');
+
 }
 export function renderRoute(names,level,character){
   const list=document.getElementById('rooms'),trail=document.querySelector('.trail');

@@ -112,3 +112,43 @@ main:has(.lobby:not([hidden])){width:100%;padding:0}
 #shop-list img{width:48px;height:48px;object-fit:contain}#shop-list strong{color:#ffdc89}#shop-list p{margin:3px 0;font-size:13px}#shop-list button:disabled{opacity:.65;cursor:default}
 #shop-message:empty,#prize-preview:empty{display:none}#shop-message,#prize-preview{color:#ffe29b;font-size:13px;font-weight:700}
 @media(max-height:560px) and (orientation:landscape){.kit{gap:8px;margin-top:5px;padding-top:3px}.kit fieldset{flex-basis:200px}.item-list{margin:2px 0}.item-list label{min-height:48px}.kit small{font-size:11px}}
+
+.school-scene .facade-light{animation:none;mix-blend-mode:normal;opacity:1}
+.school-scene .courtyard-hero{height:31%;width:auto;left:71%;bottom:3.4%;transform:translateX(-50%);animation:none;filter:drop-shadow(1px 0 #fff0bc) drop-shadow(-1px 0 #8ceaf5) drop-shadow(0 2px 2px #140b28)}
+.hero-preview #hero-portrait{height:clamp(115px,23vh,208px);width:auto;max-width:100%;object-fit:contain;animation:none;filter:drop-shadow(0 2px 1px #15162980)}
+#motion{min-width:32px;min-height:32px;padding:2px;color:#b8d4e4;font-size:15px}
+#map[data-still=true] .stars,#map[data-still=true] .stars i{animation-play-state:paused}
+.item-list .locked-item{color:#aba4bd;border-style:dashed;cursor:default}
+.locked-item img{opacity:.55}.locked-item small{order:2;font:600 10px/1.2 system-ui;color:#c4c0d4}
+@media(max-height:560px) and (orientation:landscape){.hero-preview #hero-portrait{height:88px}}
+@media(max-width:540px) and (orientation:portrait){.hero-preview #hero-portrait{height:108px}#motion{min-width:24px;padding:0}}
+@media(prefers-reduced-motion:no-preference){
+ .tab-page:not([hidden]){animation:tab-enter .21s ease-out}
+ #actions .card{animation:deal-card .25s backwards ease-out}#actions .card:nth-child(2){animation-delay:.045s}#actions .card:nth-child(3){animation-delay:.09s}
+ @keyframes tab-enter{from{opacity:.4;transform:translateY(4px)}}
+ @keyframes deal-card{from{opacity:0;transform:translateY(8px) scale(.96)}}
+}
+#motion::before{content:'';display:inline-block;width:4px;height:12px;border-inline:3px solid currentColor;box-sizing:content-box}
+#motion[data-paused=true]::before{width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+@media(prefers-reduced-motion:no-preference){
+ #map:not([data-still=true]) #rooms .current b{position:relative}
+ #map:not([data-still=true]) #rooms .current b::after{content:'';position:absolute;inset:-3px;border:1px solid #ffdc80;pointer-events:none;animation:route-light 2s ease-out infinite}
+ @keyframes route-light{from{transform:scale(.94);opacity:.85}to{transform:scale(1.37);opacity:0}}
+}
+
+.battle-shell{width:min(100%,calc((100dvh - 200px)*1.875));margin-inline:auto}
+.battle-shell .stage{width:100%}
+.wave-line{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 12px;color:#ffe8a6;background:#1a2037;border:2px solid #596585;padding:5px 9px;margin-bottom:4px;font:700 clamp(11px,1.3vw,15px)/1.2 system-ui}
+#wave-left{color:#c1d4de;font-weight:600}
+#wave-next{justify-self:end;display:flex;align-items:center;gap:5px;color:#b9efdf}
+#wave-next img{width:18px;height:18px;object-fit:contain}
+#wave-track{grid-column:1/-1;display:flex;gap:3px}
+#wave-track progress{appearance:none;display:block;min-width:0;flex:1;height:7px;overflow:clip;border:0 solid;background:#434b64;--fill:#ffcc69}
+#wave-track progress[data-state=active]{outline:1px solid #e8b768;outline-offset:-1px}
+#wave-track progress[data-state=cleared]{--fill:#71e6c6}
+#wave-track .boss-wave{background:repeating-linear-gradient(135deg,#614557 0 4px,#91637b 4px 7px)}
+#wave-track progress::-webkit-progress-bar{background:transparent}
+#wave-track progress::-webkit-progress-value{background:var(--fill)}
+#wave-track progress::-moz-progress-bar{background:var(--fill)}
+@media(max-height:560px) and (orientation:landscape){.battle-shell{width:min(100%,calc((100dvh - 47px)*1.875))}.wave-line{font-size:11px;padding:2px 6px;gap:2px 8px}#wave-next img{height:15px;width:15px}#wave-track progress{height:5px}}
+@media(max-width:540px) and (orientation:portrait){.battle-shell{width:100%}.wave-line{grid-template-columns:1fr auto}#wave-next{grid-column:1/-1;justify-self:start}}

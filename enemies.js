@@ -19,10 +19,13 @@ export function roomDifficulty(level) {
   return {goal:18+4*level, cap:5+level, waveSize:3+Math.floor(level/3),
     waveDelay:4.2-.18*level, healthScale:1+.27*level, damage:1+Math.floor(level/3)};
 }
+const roster=['shade','compass','runner','shade','scribe','compass','shade','runner'];
+export function enemyKind(level,ordinal){
+  const slot=ordinal%roster.length;
+  return level>=2 && slot===6?'ringer':roster[slot];
+}
 export function createEnemy(g,level,boss=false) {
-  const roster=['shade','compass','runner','shade','scribe','compass','shade','runner'];
-  if(level>=2)roster[6]='ringer';
-  const kind=boss?'director':roster[g.spawned%roster.length], spec=types[kind];
+  const kind=boss?'director':enemyKind(level,g.spawned),spec=types[kind];
   const p=spawnPoint(g,boss);
   if(!p)return null;
   const hp=boss?spec.hp:Math.ceil(spec.hp*g.difficulty.healthScale);

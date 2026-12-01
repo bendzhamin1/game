@@ -4,11 +4,28 @@ export const inventory = {
   nib:{slot:'weapon',name:'Перо старосты',icon:'nib',detail:'4 выстрела · первый выстрел пробивает ещё две цели',capacity:4,interval:.45,speed:500,damage:1.35,spread:[0],firstPierce:2},
   shards:{slot:'weapon',name:'Звёздный мел',icon:'shards',detail:'2 залпа · широкая дуга из пяти осколков',capacity:2,interval:.65,speed:370,damage:1,spread:[-.28,-.14,0,.14,.28],price:5},
   red:{slot:'weapon',name:'Перо директора',icon:'red',detail:'5 выстрелов · последняя черта наносит тройной урон',capacity:5,interval:.37,speed:500,damage:1.3,spread:[0],lastDamage:3},
-  compassPen:{slot:'weapon',name:'Циркуль Кеплера',icon:'geometry',detail:'4 выстрела · за 180 шагов игла набирает двойной урон',capacity:4,interval:.58,speed:530,damage:1.55,spread:[0],distanceBoost:true,price:9},
+  compassPen:{slot:'weapon',name:'Циркуль Кеплера',icon:'dividers',detail:'4 выстрела · за 180 шагов игла набирает двойной урон',capacity:4,interval:.58,speed:530,damage:1.55,spread:[0],distanceBoost:true,price:9},
+  racket:{slot:'weapon',name:'Ракетка',icon:'racket',detail:'5 подач · двойной волан узким веером',capacity:5,interval:.51,speed:460,damage:.82,spread:[-.065,.065]},
+  ball:{slot:'weapon',name:'Вышибала',icon:'ball',detail:'3 броска · тяжёлый мяч насквозь проходит первую цель',capacity:3,interval:.76,speed:325,damage:2.1,spread:[0],pierce:1},
+  whistle:{slot:'weapon',name:'Свисток',icon:'whistle',detail:'3 трели · три звуковые волны широким веером',capacity:3,interval:.64,speed:370,damage:.88,spread:[-.22,0,.22]},
+  prism:{slot:'weapon',name:'Призма',icon:'prism',detail:'6 лучей · быстрая стрельба светом',capacity:6,interval:.32,speed:620,damage:.82,spread:[0]},
+  plane:{slot:'weapon',name:'Самолётик',icon:'plane',detail:'4 запуска · двойной урон после 180 шагов полёта',capacity:4,interval:.53,speed:355,damage:1.35,spread:[0],distanceBoost:true},
+  sling:{slot:'weapon',name:'Рогатка',icon:'sling',detail:'7 ластиков · быстрый выстрел, последний с двойным уроном',capacity:7,interval:.31,speed:490,damage:.79,spread:[0],lastDamage:2},
   coil:{slot:'armor',name:'Катушка Теслы',icon:'electric',detail:'Каждый разбитый активным умением снаряд возвращает один заряд оружия',price:7},
   vest:{slot:'armor',name:'Жилет дежурного',icon:'vest',detail:'Один раз за бой полностью поглощает попадание',price:3},
   ribbon:{slot:'armor',name:'Закладка времени',icon:'ribbon',detail:'Возвращает уникальное умение на 3 секунды раньше'}
 };
+export const arsenals={
+  hero:['pencil','chalk','nib'],athlete:['racket','ball','whistle'],
+  scholar:['prism','shards','compassPen'],quiet:['plane','sling','red']
+};
+const basicWeapons=['pencil','chalk','racket','ball','whistle','prism','plane','sling'];
+export function selectArsenal(save,key){
+  const arsenal=arsenals[key]||arsenals.hero;
+  const preferred=save.loadouts[key];
+  save.weapon=arsenal.includes(preferred)&&save.owned.includes(preferred)?preferred:arsenal[0];
+  save.loadouts[key]=save.weapon;
+}
 const trophies={0:'nib',3:'ribbon',7:'red'};
 const priceText=n=>n+(n===3?' нашивки':' нашивок');
 export function roomPrize(level){
@@ -27,10 +44,15 @@ export function grantPrize(save,level){
   return true;
 }
 export function restoreInventory(save){
-  save.owned=[...new Set(['pencil','chalk',...(Array.isArray(save.owned)?save.owned:[])])].filter(id=>Object.hasOwn(inventory,id));
+  save.owned=[...new Set([...basicWeapons,...(Array.isArray(save.owned)?save.owned:[])])].filter(id=>Object.hasOwn(inventory,id));
   save.cleared=Math.max(0,Math.min(8,Number.isInteger(save.cleared)?save.cleared:0));
   for(let i=save.cleared;i<save.level;i++)grantPrize(save,i);
-  if(!save.owned.includes(save.weapon)||inventory[save.weapon].slot!=='weapon')save.weapon='pencil';
+  save.loadouts={...save.loadouts};
+  if(save.weapon && save.owned.includes(save.weapon)){
+    const owner=Object.keys(arsenals).find(key=>arsenals[key].includes(save.weapon));
+    if(owner && !save.loadouts[owner])save.loadouts[owner]=save.weapon;
+  }
+  selectArsenal(save,save.character||'hero');
   if(!save.owned.includes(save.armor)||inventory[save.armor].slot!=='armor')save.armor='';
 }
 export function buyItem(save,id){
@@ -45,13 +67,19 @@ function makeIcon(item){
 export function showItems(save){
   for(const slot of ['weapon','armor']){
     const list=document.getElementById(slot+'-list');
-    const ids=save.owned.filter(id=>inventory[id].slot===slot);
+    const ids=slot==='weapon'?(arsenals[save.character]||arsenals.hero):save.owned.filter(id=>inventory[id].slot===slot);
     if(slot==='armor')ids.unshift('');
     list.replaceChildren(...ids.map(id=>{
       const item=inventory[id]||{name:'Без аксессуара',icon:'bag'};
       const option=document.createElement('label'),radio=document.createElement('input'),name=document.createElement('span');
       radio.type='radio';radio.name=slot;radio.value=id;radio.checked=save[slot]===id;
       name.id='item-name-'+(id||'none');radio.setAttribute('aria-labelledby',name.id);
+      const locked=!!id&&!save.owned.includes(id);
+      if(locked){
+        radio.disabled=true;option.className='locked-item';
+        const hint=document.createElement('small');hint.textContent=item.price?'Лавка · '+priceText(item.price):id==='red'?'Крыло директора':'Награда за класс';option.append(hint);
+        option.title=hint.textContent;
+      }
       name.textContent=item.name;option.append(radio,makeIcon(item),name);return option;
     }));
     document.getElementById(slot+'-detail').textContent=inventory[save[slot]]?.detail||'';
@@ -59,7 +87,7 @@ export function showItems(save){
   const shop=document.getElementById('shop-list');
   shop.replaceChildren(...Object.entries(inventory).filter(([,item])=>item.price).map(([id,item])=>{
     const row=document.createElement('article'),copy=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p'),buy=document.createElement('button');
-    name.textContent=item.name;detail.textContent=item.detail;copy.append(name,detail);
+    name.textContent=item.name;detail.textContent=(id==='compassPen'||id==='shards'?'Отличница · ':'')+item.detail;copy.append(name,detail);
     buy.dataset.item=id;buy.disabled=save.owned.includes(id)||save.patches<item.price;
     buy.textContent=save.owned.includes(id)?'Куплено':priceText(item.price);
     buy.setAttribute('aria-label',item.name+' · '+buy.textContent);row.append(makeIcon(item),copy,buy);return row;
