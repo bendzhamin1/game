@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {chapters} from '../campaign.js';
-import {duels,startDuel,tickDuel} from '../duels.js';
+import {duels,startDuel,tickDuel,duelPose} from '../duels.js';
 import {grantPrize,restoreInventory} from '../items.js';
 import {craft,openCase} from '../workshop.js';
 
@@ -14,20 +14,29 @@ test('each chapter has one midpoint duel and one final duel',()=>{
   }
 });
 
-test('each boss warns before every attack and gives reload time even in phase two',()=>{
+test('bosses warn before attacks and major bosses switch to a distinct second phase',()=>{
   for(const spec of Object.values(duels)){
     const g={x:390,y:395,floor:{left:45,top:140,right:855,bottom:440},hostileShots:[],bossScale:1};
-    const enemy=startDuel(g,spec),attacks=new Set();
-    enemy.hp=enemy.max*.4;
-    for(let i=0;i<1800;i++){
+    const enemy=startDuel(g,spec),attacks=[new Set(),new Set()];
+    let shiftTime=0,secondLook=false,moved=false,origin=enemy.x;
+    for(let i=0;i<3500;i++){
+      if(i===1400)enemy.hp=enemy.max*.4;
       const before=enemy.phase;
       tickDuel(g,enemy,.02,()=>{});
-      if(enemy.phase==='warn'){attacks.add(enemy.title);assert.ok(enemy.shapes.length)}
-      if(before!==enemy.phase && ['strike','rush'].includes(enemy.phase))assert.equal(before,'warn');
-      if(before!==enemy.phase && enemy.phase==='recover')assert.ok(enemy.timer>=1);
+      if(enemy.phase==='warn'){attacks[enemy.form-1].add(enemy.title);assert.ok(enemy.shapes.length)}
+      if(enemy.phase==='shift'){shiftTime+=.02;secondLook||=duelPose(enemy)}
+      if(before!==enemy.phase && ['strike','rush','sweep'].includes(enemy.phase))assert.equal(before,'warn');
+      if(spec.motion==='hunt' && before!=='shift' && before!==enemy.phase && enemy.phase==='recover'){
+        assert.equal(enemy.timer,enemy.form===1?.79:.52);
+      }
+      moved||=Math.abs(enemy.x-origin)>20;
       assert.ok(enemy.x>=g.floor.left && enemy.x<=g.floor.right && enemy.y>=g.floor.top && enemy.y<=g.floor.bottom);
     }
-    assert.equal(attacks.size,spec.pattern.length);
+    assert.equal(attacks[0].size,spec.pattern.length);
+    assert.equal(attacks[1].size,spec.second?.length||0);
+    if(!spec.minor){assert.ok(secondLook&&shiftTime>1);assert.equal(enemy.form,2)}
+    else assert.equal(shiftTime,0);
+    if(spec.motion==='hunt'){assert.ok(moved);assert.equal(enemy.damage,5);assert.ok(attacks[1].has('Перевод стрелок'))}
   }
 });
 
@@ -68,4 +77,31 @@ test('duel frost has fixed duration and a volley cannot refresh it',()=>{
     boss.frostWard=0;assert.equal(applyFrost(boss,rank),true);
   }
   const mob={};applyFrost(mob,2);assert.equal(mob.chill,2);
+});
+
+import {enemyKind,chapterEnemies,updateShots} from '../enemies.js';
+import {jumpLanding,canStand} from '../arena.js';
+import {frostChance} from '../skill-hud.js';
+test('each chapter uses a disjoint roster in wave and spawn selection',()=>{
+  const roster=chapters.flatMap(c=>chapterEnemies(c.start));
+  assert.equal(new Set(roster).size,roster.length);
+  for(const chapter of chapters){
+    const members=new Set(chapterEnemies(chapter.start));
+    for(let i=0;i<40;i++)assert.ok(members.has(enemyKind(10,i,chapter.start)));
+  }
+});
+test('athlete jumps past cover and returns to a legal point if there is no landing',()=>{
+  const arena={x:100,y:160,floor:{left:0,top:0,right:360,bottom:320},boxes:[{x:130,y:125,w:70,h:70}]};
+  const landing=jumpLanding(arena,1,0);
+  assert.ok(landing.x>=210&&canStand(landing.x,landing.y,arena));
+  arena.floor.right=200;
+  const before=jumpLanding(arena,1,0);
+  assert.ok(before.x<=120&&canStand(before.x,before.y,arena));
+});
+test('frost chance caps and different hostile shots preserve their behavior',()=>{
+  assert.equal(Math.round(frostChance(1)*100),30);assert.equal(frostChance(20),.5);
+  const g={x:350,y:390,floor:{left:40,right:400,top:50,bottom:410},boxes:[],
+    hostileShots:[{x:395,y:120,vx:100,vy:0,r:9,life:5,bounce:1},{x:120,y:220,vx:110,vy:0,split:.08,r:5,life:5}]};
+  updateShots(g,.1,()=>{throw new Error('distant target should be safe')});
+  assert.equal(g.hostileShots.length,4);assert.equal(g.hostileShots[0].vx,-100);
 });

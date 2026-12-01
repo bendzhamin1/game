@@ -1,5 +1,5 @@
 import {loadScenery,paintScenery} from './courtyard.js?v=e917ee83f6b0';
-import {drawFigure,idleFrame,imageFor} from './sprites.js?v=15e9e17c865b';
+import {drawFigure,idleFrame,imageFor} from './sprites.js?v=f999c69c3ec8';
 // Keep the scenery independent of the battle clock and the gameplay RNG.
 const facade=document.querySelector('.facade'),layer=document.querySelector('.facade-light');
 const lobby=document.getElementById('map'),stack=lobby.querySelector('.lobby-stack');

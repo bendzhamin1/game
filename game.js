@@ -1,17 +1,18 @@
+import {createSkillHud,skillIcons,skillCooldown,frostChance} from './skill-hud.js?v=bb5ad2e6abe8';
 import {celebrate} from './celebration.js?v=14175e09d847';
-import {duels,startDuel,tickDuel,drawDuel,duelHud} from './duels.js?v=2231863506ff';
+import {duels,startDuel,tickDuel,drawDuel,duelHud,duelPose} from './duels.js?v=bd2a2f724c01';
 import {connectPortal,hasRewardedVideo,watchReward} from './platform.js?v=602748db58c0';
 import {chapters,rooms,campaignLength,chapterAt,isFinalRoom,cases} from './campaign.js?v=5fdb7ac3dea2';
 import {showWorkshop,openCase,craft} from './workshop.js?v=1bdcd11b260c';
-import {roomWaves,prepareWaveLine,updateWaveLine} from './waves.js?v=c670d4da3850';
-import {actorFrame,drawFigure,drawProjectile,imageFor,hues} from './sprites.js?v=15e9e17c865b';
-import {burst,drawEffect} from './effects.js?v=f1f3d6687046';
+import {roomWaves,prepareWaveLine,updateWaveLine} from './waves.js?v=1b8d012fb8d0';
+import {actorFrame,drawFigure,drawProjectile,imageFor,hues} from './sprites.js?v=f999c69c3ec8';
+import {burst,drawEffect} from './effects.js?v=06cdb19db7f4';
 import {inventory,selectArsenal,restoreInventory,buyItem,showItems,grantPrize,roomPrizeText,roomPrize,gearRarity} from './items.js?v=ba4aebf13137';
-import {createArena,canStand} from './arena.js?v=a3fd9dfcd62e';
-import {characters,currentCharacter,renderLoadout,renderRoute} from './characters.js?v=fae81c3d0877';
+import {createArena,canStand,jumpLanding} from './arena.js?v=0455254a9eb0';
+import {characters,currentCharacter,renderLoadout,renderRoute} from './characters.js?v=0d35166692dd';
 import {newHero, heroAtCheckpoint, xpNeeded, skillLevel, regenerate, restoreTraining, trainEndurance, heroHealth} from './progression.js?v=4195f7104e25';
-import {roomDifficulty, applyFrost, createEnemy, updateEnemy, updateShots, breakShots, drawShots, drawWarning, pulseRadius, pulseCooldown} from './enemies.js?v=4af376d54c8d';
-import {builds, reload, offer, blocked, visible, orbitUpgrades, orbitRadius, orbitBlockChance} from './rules.js?v=56809b45a4a4';
+import {roomDifficulty, chapterEnemies, applyFrost, createEnemy, updateEnemy, updateShots, breakShots, drawShots, drawWarning, pulseRadius, pulseCooldown} from './enemies.js?v=32e441de696f';
+import {builds, reload, offer, blocked, visible, orbitUpgrades, orbitRadius, orbitBlockChance} from './rules.js?v=03e30579f443';
 const $=id=>document.getElementById(id), canvas=document.querySelector('.stage canvas'), ctx=canvas.getContext('2d');
 const stage=canvas.closest('.stage');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,7 +27,8 @@ let g, mode='map', keys=new Set(), stick=[0,0], sound=false,audio, warning='';
 function persist(){try{localStorage.setItem(saveKey,JSON.stringify(save));}catch{warning='Сохранение в этом браузере недоступно.'}}
 function tone(f,length=.09){if(!sound||!audio)return;const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=f;v.gain.setValueAtTime(.045,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+length);o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+length)}
 $('sound').onclick=()=>{sound=!sound;if(sound){audio??=new AudioContext();audio.resume();tone(620)}$('sound').title=sound?'Выключить звук':'Включить звук';$('sound').setAttribute('aria-label',$('sound').title);$('sound').setAttribute('aria-pressed',sound)};
-const schoolIcons=['geometry','electric','chemistry','orbit','whisper','chime','frost'];
+const renderSkillHud=createSkillHud($('skill-strip'));
+const hurtDuration=.95;
 function art(name){return 'art/'+name+'.webp'}
 function modal(label,title,desc,buttons){keys.clear();stick=[0,0];$('eyebrow').textContent=label;$('title').textContent=title;$('message').textContent=desc;$('actions').replaceChildren();
   $('dialog-icon').src=art(label==='Поражение'?'shade':label==='Забытая сменка'?'bag':label==='Пауза'?'bell':'journal');
@@ -125,10 +127,10 @@ function begin(){close();mode='fight';$('map').hidden=true;$('play').hidden=fals
   const difficulty=roomDifficulty(threat);
   if(endless)difficulty.healthScale+=endlessDepth*.12;
   loadRoom(roomArt[level].floor);
-  for(const key of ['shade','compass','runner','scribe','ringer',...(duel?[duel.kind]:[])])imageFor('motion/'+key);
+  for(const key of (duel?[duel.kind,...(duel.minor?[]:[duel.kind+'-phase2'])]:chapterEnemies(chapter.start)))imageFor('motion/'+key);
   $('power').querySelector('img').src=art(character.icon);
   $('power').title=character.skill+' · '+(save.armor==='watch'?11:save.armor==='ribbon'?12:15)+' с. '+character.description+' Разбивает снаряды рядом.';
-  g={character,level,threat,chapter,boss,endless,bossScale:endless?1+endlessDepth*.12:1,floor,lastShot:-2,stride:0,castUntil:0,dash:null,guard:save.armor==='vest',dirX:1,dirY:0,slow:0,decoy:null,hero:{...save.hero},healing:0,difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:(floor.top+floor.bottom)/2,boxes,hp,max:hp,ranks:[...save.ranks],orbits:{...save.orbits},weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,hurt:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,arc:0,chem:0,orbit:0,goal:difficulty.goal};
+  g={character,level,threat,chapter,boss,endless,bossScale:endless?1+endlessDepth*.12:1,floor,lastShot:-2,stride:0,castUntil:0,dash:null,guard:save.armor==='vest',dirX:1,dirY:0,slow:0,decoy:null,hero:{...save.hero},healing:0,difficulty,hostileShots:[],bagTime:rand(21,32),x:400,y:(floor.top+floor.bottom)/2,boxes,hp,max:hp,ranks:[...save.ranks],orbits:{...save.orbits},weapon,ammo:weapon.capacity,capacity:weapon.capacity,charge:0,time:0,hurt:0,shot:0,cd:0,shield:1.5,bagIndex:0,bags:[],enemies:[],bullets:[],effects:[],pools:[],next:1,spawned:0,kills:0,reroll:true,missed:0,skillReady:{arc:0,chem:0,frost:0},goal:difficulty.goal};
   g.duel=duel;g.finish=endless?'Следующий этаж':save.cleared<=level?roomPrizeText(level):boss?chapter.ending:'Переход дальше';
   $('duel-hp').hidden=!duel;$('wave-track').hidden=!!duel;$('hud-enemies').hidden=!!duel;
   $('wave-next').removeAttribute('data-label');
@@ -136,7 +138,7 @@ function begin(){close();mode='fight';$('map').hidden=true;$('play').hidden=fals
     g.goal=1;g.spawned=1;g.x=(floor.left+floor.right)/2;g.y=floor.bottom-42;
     g.enemies=[startDuel(g,duel)];duelHud(g);
   }else{
-    g.waves=roomWaves(threat,difficulty);prepareWaveLine(g.waves);updateWaveLine(g.waves,g.finish);
+    g.waves=roomWaves(threat,difficulty,chapter.start);prepareWaveLine(g.waves);updateWaveLine(g.waves,g.finish);
   }
 
 }
@@ -154,7 +156,7 @@ function cardChoice(label,previous=[]){
       g.missed=ids.includes(leader)?0:g.missed+1;
       if(branch){pickOrbit(rank,name,build);return}
       g.ranks[i]++;tone(800);finishReward();
-    },build[0]+' · '+detail,build[1],schoolIcons[i]];
+    },build[0]+' · '+detail,build[1],skillIcons[i]];
   });
   if(g.reroll)choices.push(['Прокрутить · 1',()=>{g.reroll=false;cardChoice(label,ids)}]);
   modal(label,'Выбери умение','Одну карточку можно взять с собой.',choices)
@@ -238,7 +240,7 @@ function effectDamage(enemy,amount){enemy.hp-=amount*(enemy.encounter ? .4 : 1)}
 function hit(damage){if(mode!=='fight'||g.shield>0)return;if(g.ranks[3] && g.orbits.guard && Math.random()<orbitBlockChance(g.orbits)){
   const satellite=orbitPoint(0);g.shield=.52;g.effects.push({x:satellite.x,y:satellite.y,ex:g.x,ey:g.y,color:'#a0ffe7',life:.26});
   burst(g,'pulse',g.x,g.y,39,'#97ffea',.36);tone(730);return;
-}if(g.guard){g.guard=false;g.shield=1.3;g.effects.push({x:g.x,y:g.y,r:32,color:'#ffe28c',life:.4});return}g.hp=Math.max(0,g.hp-damage);g.hurt=.32;g.shield=1.3;tone(110);if(g.hp<=0){draw();defeat()}}
+}if(g.guard){g.guard=false;g.shield=1.3;g.effects.push({x:g.x,y:g.y,r:32,color:'#ffe28c',life:.4});return}g.hp=Math.max(0,g.hp-damage);g.hurt=hurtDuration;g.shield=1.3;tone(110);if(g.hp<=0){draw();defeat()}}
 function impulse(){if(mode!=='fight'||g.cd>0)return;g.cd=pulseCooldown-(save.armor==='watch'?4:save.armor==='ribbon'?3:0);const incoming=g.hostileShots.length;breakShots(g);
   if(save.armor==='coil' && incoming>g.hostileShots.length){
     g.ammo=Math.min(g.capacity,g.ammo+incoming-g.hostileShots.length);g.charge=0;
@@ -246,7 +248,10 @@ function impulse(){if(mode!=='fight'||g.cd>0)return;g.cd=pulseCooldown-(save.arm
   g.shield=.8;
   g.castUntil=g.time+.48;
   if(g.character.key==='athlete'){
-    g.dash={dx:g.dirX,dy:g.dirY,remaining:80,nextEcho:0};
+    const [dx,dy]=movement(),length=Math.hypot(dx,dy);
+    if(length>.05){g.dirX=dx/length;g.dirY=dy/length}
+    const landing=jumpLanding(g,g.dirX,g.dirY),distance=dist(g,landing);
+    if(distance>0)g.dash={from:{x:g.x,y:g.y},landing,duration:.23+distance/850,age:0,nextEcho:0};
     g.facing=g.dirX<0?-1:1;
     burst(g,'dust',g.x,g.y,20,'#ffc980',.32);
   }else if(g.character.key==='scholar'){
@@ -266,27 +271,56 @@ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)};pad.onpointerm
 function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function orbitPoint(i){let a=g.time*(g.ranks[3]>=3?3.5:2.5)+i*2*Math.PI/Math.min(g.ranks[3],3);return {x:g.x+Math.cos(a)*orbitRadius(g.orbits),y:g.y+Math.sin(a)*orbitRadius(g.orbits)}}
 function nearest(){return g.enemies.filter(e=>e.hp>0&&visible(g,e,g.boxes)).sort((a,b)=>dist(a,g)-dist(b,g))[0]}
+function hitSkills(enemy,bullet,strength){
+  const rank=g.ranks,ready=g.skillReady;
+  if(rank[2] && g.time>=ready.chem){
+    ready.chem=g.time+skillCooldown.chem;
+    g.pools.push({x:enemy.x,y:enemy.y,r:rank[2]>=3?58:34,life:3});
+  }
+  if(rank[1] && g.time>=ready.arc){
+    ready.arc=g.time+skillCooldown.arc;
+    const count=[0,1,2,4][Math.min(3,rank[1])];
+    const neighbors=g.enemies.filter(e=>e!==enemy&&e.hp>0).sort((a,b)=>dist(a,enemy)-dist(b,enemy));
+    let source=g;
+    for(const target of [enemy,...neighbors.slice(0,count-1)]){
+      effectDamage(target,1.4*strength(1));
+      g.effects.push({x:source.x,y:source.y,ex:target.x,ey:target.y,color:builds[1][1],life:.28});
+      source=target;
+    }
+  }
+  if(rank[6] && g.time>=ready.frost && !bullet.volley?.frostRolled && !enemy.frostWard){
+    (bullet.volley??={}).frostRolled=true;
+    if(Math.random()<frostChance(rank[6]) && applyFrost(enemy,rank[6])){
+      ready.frost=g.time+skillCooldown.frost;
+      burst(g,'shatter',enemy.x,enemy.y-16,16,'#a8eeff',.26);
+    }
+  }
+}
+function movement(){
+  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
+  return [stick[0]+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),
+    stick[1]+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp')];
+}
 function tick(dt){g.hurt=Math.max(0,g.hurt-dt);regenerate(g,dt);g.time+=dt;g.cd-=dt;g.shield-=dt;g.shot-=dt;
-  let dx=stick[0]+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
-  let dy=stick[1]+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
+  const [dx,dy]=movement();
   let d=Math.max(1,Math.hypot(dx,dy)),x=constrain(g.x+dx/d*g.character.speed*dt,17,883),y=constrain(g.y+dy/d*g.character.speed*dt,41,460);
   if(Math.hypot(dx,dy)>.05){g.dirX=dx/Math.hypot(dx,dy);g.dirY=dy/Math.hypot(dx,dy)}
   if(Math.abs(dx)>.08)g.facing=dx<0?-1:1;g.walking=Math.hypot(dx,dy)>.08;
   const lastX=g.x,lastY=g.y;
   if(g.dash){
     const dash=g.dash;
-    let distance=Math.min(dash.remaining,dt*405);
-    while(distance>.001){
-      const step=Math.min(4,distance),nx=g.x+dash.dx*step,ny=g.y+dash.dy*step;
-      if(!canStand(nx,ny,g)){dash.remaining=0;break}
-      g.x=nx;g.y=ny;dash.remaining-=step;distance-=step;
-      dash.nextEcho-=step;
-      if(dash.nextEcho<=0){
-        g.effects.push({kind:'trail',x:g.x,y:g.y,facing:dash.dx<0?-1:1,weapon:g.weapon.icon,duration:.26,life:.26});
-        dash.nextEcho+=16;
-      }
+    dash.age+=dt;
+    const phase=Math.min(1,dash.age/dash.duration);
+    g.x=dash.from.x+(dash.landing.x-dash.from.x)*phase;
+    g.y=dash.from.y+(dash.landing.y-dash.from.y)*phase;
+    dash.height=Math.sin(phase*Math.PI)*42;
+    if(dash.age>=dash.nextEcho && phase<1){
+      g.effects.push({kind:'trail',x:g.x,y:g.y-dash.height,facing:g.facing,weapon:g.weapon.icon,duration:.26,life:.26});
+      dash.nextEcho+=.035;
     }
-    if(dash.remaining<.01){g.dash=null;g.castUntil=g.time+.09;burst(g,'dust',g.x,g.y,16,'#ffe3aa',.23)}
+    if(phase===1){
+      g.dash=null;g.castUntil=g.time+.09;burst(g,'dust',g.x,g.y,20,'#ffe3aa',.26);
+    }
   }else{
     if(canStand(x,g.y,g))g.x=x;if(canStand(g.x,y,g))g.y=y;
   }
@@ -328,13 +362,14 @@ function tick(dt){g.hurt=Math.max(0,g.hurt-dt);regenerate(g,dt);g.time+=dt;g.cd-
   g.aiming=!!target;
   if(target && !g.dash && g.shot<=0 && g.ammo){
     const angle=Math.atan2(target.y-g.y,target.x-g.x);
+    const volley={frostRolled:false};
     const offsets=r[0]>=3?[-.17,0,.17]:r[0]>=2?[-.065,.065]:[0];
     const pierce=(r[0]>0?2:1)+(g.weapon.pierce||0)+(g.ammo===1?(g.weapon.lastPierce||0):0)
       +(g.ammo===g.capacity?(g.weapon.firstPierce||0):0);
     g.lastShot=g.time;g.aim=angle;
     for(const spread of g.weapon.spread)for(const offset of offsets){
       const direction=angle+offset+spread;
-      g.bullets.push({x:g.x,y:g.y,startX:g.x,startY:g.y,dx:Math.cos(direction),dy:Math.sin(direction),pierce,hit:new Set()});
+      g.bullets.push({x:g.x,y:g.y,startX:g.x,startY:g.y,dx:Math.cos(direction),dy:Math.sin(direction),pierce,hit:new Set(),volley});
     }
     g.ammo--;g.shot=g.weapon.interval/(g.character.attack*strength(0));tone(430,.035);
   }
@@ -349,13 +384,11 @@ function tick(dt){g.hurt=Math.max(0,g.hurt-dt);regenerate(g,dt);g.time+=dt;g.cd-
       if(bullet.hit.has(enemy)||dist(enemy,bullet)>=(enemy.boss?26:15))continue;
       bullet.hit.add(enemy);bullet.pierce--;enemy.hp-=1;
       burst(g,'impact',enemy.x,enemy.y-8,10,hues[g.weapon.icon],.16);
-      if(applyFrost(enemy,r[6]))burst(g,'shatter',enemy.x,enemy.y-16,16,'#a8eeff',.26);
+      hitSkills(enemy,bullet,strength);
       if(r[4])enemy.mark=enemy.encounter ? .6 : 2;
     }
   }
   g.bullets=g.bullets.filter(b=>b.pierce>0&&b.x>0&&b.y>0&&b.x<900&&b.y<480);
-  if(r[1]&&target&&(g.arc-=dt)<=0){g.arc=3;let p=g;for(const e of [...g.enemies].sort((a,b)=>dist(a,target)-dist(b,target)).slice(0,[0,1,2,4][Math.min(r[1],3)])){effectDamage(e,1.4*strength(1));g.effects.push({x:p.x,y:p.y,ex:e.x,ey:e.y,color:builds[1][1],life:.28});p=e}}
-  if(r[2]&&target&&(g.chem-=dt)<=0){g.chem=3;g.pools.push({x:target.x,y:target.y,r:r[2]>=3?58:34,life:3})}
   for(const p of g.pools){p.life-=dt;for(const e of g.enemies)if(dist(p,e)<p.r)effectDamage(e,dt*(r[2]>=2?2:1)*strength(2))}g.pools=g.pools.filter(p=>p.life>0);
   for(let i=0;i<Math.min(r[3],3);i++){let p=orbitPoint(i);for(const e of g.enemies)if(dist(e,p)<24)effectDamage(e,dt*6*strength(3))}
   const enemyDt=g.slow>0?dt*(g.duel ? .87 : .5):dt;g.slow=Math.max(0,g.slow-dt);
@@ -441,13 +474,16 @@ function sprite(name,x,y,width,height){
 }
 function shadow(x,y,rx,ry){ctx.fillStyle='#12172b77';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
 function actor(e,hero=false){
-  const key=hero?g.character.key:e.kind,h=hero?54:e.boss?80:43;
+  const changed=e.encounter && duelPose(e);
+  const key=hero?g.character.key:changed?e.kind+'-phase2':e.kind;
+  const phaseScale=e.phase==='shift'&&!reducedMotion.matches?Math.sin((1-e.timer/1.12)*Math.PI)*12:0;
+  const h=hero?54:e.boss?80+(changed?9:0)+phaseScale:43;
   shadow(e.x,e.y+4,h*.3,5);
   const frame=hero?actorFrame(g):e.dash>0||g.time-(e.released??-2)<.23?3:e.wind>0?2:Math.floor((e.stride||0)+g.time*1.35)%2;
   const firing=hero && frame===9;
   const facing=firing?(Math.cos(g.aim)<0?-1:1):e.facing||1;
   const tilt=firing?Math.max(-1,Math.min(1,Math.atan2(Math.sin(g.aim),Math.abs(Math.cos(g.aim))))):0;
-  drawFigure(ctx,key,frame,e.x,e.y+7,h,facing,hero?g.weapon.icon:'',tilt,hero?g.hurt/.32:0,hero?0:e.chill);
+  drawFigure(ctx,key,frame,e.x,e.y+7-(hero?(g.dash?.height||0):0),h,facing,hero?g.weapon.icon:'',tilt,hero?Math.min(1,g.hurt/.7):0,hero?0:e.chill);
   if(e.chill>0){ctx.save();ctx.globalAlpha=Math.min(1,e.chill*5);ctx.fillStyle='#d5ffff';for(let i=0;i<3;i++){const y=(g.time*16+i*13)%26;ctx.fillRect(e.x+Math.sin(i*3+g.time)*12,e.y-9-y,3,3)}ctx.restore()}
   if(e.mark>0)dot(e.x,e.y-h+6,3,builds[4][1]);
 }
@@ -467,7 +503,7 @@ function lightArena(){
   glow(g.x,g.y-10,44,'#ffc65f');
   for(const p of g.pools)glow(p.x,p.y,p.r*1.15,'#4ed75b');
   for(const p of g.bags)glow(p.x,p.y,32+Math.sin(g.time*4)*3,'#ffbb45');
-  for(const p of g.hostileShots)glow(p.x,p.y,11,p.color);
+  for(const p of g.hostileShots)if(!(p.delay>0))glow(p.x,p.y,11,p.color);
   for(const f of g.effects)if(f.kind==='pulse'){
     const p=1-f.life/f.duration;ctx.globalAlpha=(1-p)*(reducedMotion.matches?.4:1);
     glow(f.x,f.y,26+p*pulseRadius,'#54f8cb');
@@ -475,7 +511,8 @@ function lightArena(){
   ctx.restore();
 }
 function draw(){const t=g.time;
-  stage.style.setProperty('--hurt',g.hurt/.32*(reducedMotion.matches?.42:.85));
+  stage.style.setProperty('--hurt',Math.min(1,g.hurt/.68)*(reducedMotion.matches?.74:1));
+  renderSkillHud(g);
   ctx.imageSmoothingEnabled=false;ctx.setTransform(canvas.width/900,0,0,canvas.height/480,0,0);
   const room=roomArt[g.level];
   const layered=roomPlanes.every(name=>textures[roomLayer(room.floor,name)]?.naturalWidth);
@@ -510,12 +547,12 @@ function draw(){const t=g.time;
       ctx.arc(p.x+Math.cos(a)*p.r*.63,p.y+Math.sin(a)*p.r*.58-phase*5,1+3*phase,0,Math.PI*2);ctx.stroke();
     }
   }
-  for(const e of g.enemies){if(e.encounter)drawDuel(ctx,e,g.floor);else drawWarning(ctx,e,g)}
+  for(const e of g.enemies){if(e.encounter)drawDuel(ctx,e,g.floor,reducedMotion.matches);else drawWarning(ctx,e,g)}
   const scene=[
     ...g.boxes.map(b=>({y:b.y+b.h,prop:b})),
     ...g.bags.map(b=>({y:b.y,bag:b})),
     ...g.enemies.map(e=>({y:e.y,enemy:e})),
-    {y:g.y,hero:true}
+    {y:g.dash?Infinity:g.y,hero:true}
   ];
   if(g.decoy)scene.push({y:g.decoy.y,decoy:g.decoy});
   for(const f of g.effects)if(f.kind==='trail')drawEffect(ctx,f,t,reducedMotion.matches);
@@ -542,7 +579,7 @@ function draw(){const t=g.time;
         ctx.restore();
       }
       actor(g,true);
-      if(g.shield>0){ctx.strokeStyle='#b9e8d1';ctx.beginPath();ctx.arc(g.x,g.y-8,23,0,7);ctx.stroke()}
+      if(g.shield>0){ctx.strokeStyle='#b9e8d1';ctx.beginPath();ctx.arc(g.x,g.y-8-(g.dash?.height||0),23,0,7);ctx.stroke()}
       rect(g.x-16,g.y+15,32,4,'#17292d');rect(g.x-16,g.y+15,32*(g.ammo?g.ammo/g.capacity:g.charge),4,g.ammo?'#f3c972':'#9be9d6');
     }
   }

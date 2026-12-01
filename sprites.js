@@ -55,7 +55,7 @@ export function drawFigure(c,key,frame,x,y,height,facing=1,weapon='',tilt=0,hurt
       const paint=buffer.getContext('2d');paint.drawImage(sheet,0,0);paint.globalCompositeOperation='source-atop';
       paint.fillStyle='#ff494b';paint.fillRect(0,0,buffer.width,buffer.height);hurtSheets.set(key,buffer);
     }
-    c.save();c.globalAlpha*=Math.min(.7,hurt);c.drawImage(hurtSheets.get(key),sx,sy,96,96,-48,-82,96,96);c.restore();
+    c.save();c.globalAlpha*=Math.min(.88,hurt);c.drawImage(hurtSheets.get(key),sx,sy,96,96,-48,-82,96,96);c.restore();
   }
   if(weapon){
     const hand=grips[key][frame],item=imageFor(weapon);

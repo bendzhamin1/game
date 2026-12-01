@@ -1,4 +1,4 @@
-import {blocked} from './rules.js?v=56809b45a4a4';
+import {blocked} from './rules.js?v=03e30579f443';
 
 // Floor edges follow the painted wall bases, curtains and foreground of each 900 × 480 room.
 const edges = [
@@ -41,4 +41,20 @@ export function spawnPoint(g,boss) {
   const spaced=legal.filter(p=>Math.hypot(p.x-g.x,p.y-g.y)>195 &&
     g.enemies.every(e=>Math.hypot(p.x-e.x,p.y-e.y)>42));
   return spaced[Math.floor(Math.random()*spaced.length)] ?? null;
+}
+
+// An unobstructed dash travels 80 px. If that point is inside cover, look beyond
+// its far edge, then fall back to the last safe point before cover or a wall.
+export function jumpLanding(g,dx,dy){
+  const point=distance=>({x:g.x+dx*distance,y:g.y+dy*distance});
+  let landing=point(0),wasBlocked=false;
+  for(let distance=2;distance<=190;distance+=2){
+    const p=point(distance),f=g.floor;
+    if(p.x<f.left+10||p.x>f.right-10||p.y<f.top+10||p.y>f.bottom-10)break;
+    if(canStand(p.x,p.y,g)){
+      if(distance>=80)return p;
+      if(!wasBlocked)landing=p;
+    }else wasBlocked=true;
+  }
+  return landing;
 }

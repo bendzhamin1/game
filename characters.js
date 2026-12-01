@@ -1,10 +1,10 @@
-import {duels} from './duels.js?v=2231863506ff';
+import {duels} from './duels.js?v=bd2a2f724c01';
 import {chapters,cases} from './campaign.js?v=5fdb7ac3dea2';
 import {heroHealth,trainingLimit,trainingPoints} from './progression.js?v=4195f7104e25';
 import {inventory,roomPrize} from './items.js?v=ba4aebf13137';
 export const characters=[
   {key:'hero', name:'Новенький', hp:6, speed:155, attack:1, skill:'Импульс', icon:'electric', description:'Отталкивает врагов и на миг защищает героя.'},
-  {key:'athlete', name:'Спортсменка', hp:7, speed:171, attack:.9, skill:'Рывок', icon:'sneaker', description:'Быстро проскальзывает вперёд с короткой неуязвимостью. Укрытия останавливают рывок.'},
+  {key:'athlete', name:'Спортсменка', hp:7, speed:171, attack:.9, skill:'Рывок', icon:'sneaker', description:'Прыгает в направлении движения через укрытия. Во время прыжка неуязвима.'},
   {key:'scholar', name:'Отличница', hp:5, speed:155, attack:1.1, skill:'Всё по плану', icon:'ribbon', description:'На 3 секунды замедляет врагов и их снаряды вдвое.'},
   {key:'quiet', name:'Тихоня', hp:5, speed:163, attack:1, skill:'Меня здесь нет', icon:'whisper', description:'На 3 секунды оставляет двойника, который отвлекает обычных врагов.'},
   {key:'bully',name:'Хулиган',hp:8,speed:149,attack:1,skill:'Топот',icon:'top',description:'Бьёт по полу и оглушает обычных врагов рядом на две секунды.'}

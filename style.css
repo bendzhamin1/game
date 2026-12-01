@@ -173,8 +173,8 @@ main:has(.lobby:not([hidden])){width:100%;padding:0}
 @media(max-height:560px) and (orientation:landscape){.atlas .plan-view{min-height:175px}.atlas #rooms .prize-icons img{width:13px;height:13px}}
 #duel-hp{grid-column:1/-1;width:100%;height:10px;appearance:none;border:0;background:#412637}
 #duel-hp::-webkit-progress-bar{background:transparent}
-#duel-hp::-webkit-progress-value{background:linear-gradient(90deg,#be4060,#ff9370)}
-#duel-hp::-moz-progress-bar{background:linear-gradient(90deg,#be4060,#ff9370)}
+#duel-hp::-webkit-progress-value{background:linear-gradient(90deg,#a34068,var(--duel-ink,#ff9370))}
+#duel-hp::-moz-progress-bar{background:linear-gradient(90deg,#a34068,var(--duel-ink,#ff9370))}
 #rooms .prize-icons .duel-icon{outline:1px solid #ff996e;background:#3a2331}
 
 #hero-roster{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:8px}
@@ -245,3 +245,22 @@ main:has(.lobby:not([hidden])){width:100%;padding:0}
 .plan-floor{display:grid;grid-template-rows:1fr 1fr}.plan-floor img{display:block;width:100%;height:100%;min-width:0;min-height:0}
 .plan-floor img.undiscovered{filter:brightness(.76) saturate(.83)}
 .character-sheet.locked-preview{grid-template-columns:1fr}.locked-preview .hero-select{width:min(100%,400px);justify-self:center}
+
+.stage::after{
+  background:radial-gradient(ellipse at center,transparent 36%,#b7002829 60%,#df123579 84%,#ff3759c7);
+  box-shadow:inset 0 0 17px #e509347d;
+}
+.combat-skills{position:absolute;z-index:2;bottom:4%;right:2%;display:flex;align-items:end;gap:3px;pointer-events:none}
+.combat-skills #power{position:static;pointer-events:auto}
+#skill-strip{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;gap:2px;pointer-events:auto}
+#skill-strip:empty{display:none}
+.skill-tile{position:relative;display:grid;place-items:center;box-sizing:border-box;width:clamp(16px,4.1vw,31px);aspect-ratio:1;
+  background:#231833e8;border:1px solid #986baa;box-shadow:inset 0 1px #e6ade652}
+.skill-tile img{position:absolute;width:82%;height:82%;object-fit:contain;image-rendering:pixelated}
+.skill-timed>img:first-child{filter:grayscale(1) brightness(.6)}
+.skill-tile .skill-charge{clip-path:inset(var(--spent,0%) 0 0)}
+.skill-tile.ready{border-color:#e9c476}
+.skill-tile progress{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:760px) and (orientation:portrait){
+  .combat-skills #power{min-width:55px;max-width:75px}
+}
